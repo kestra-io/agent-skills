@@ -14,6 +14,7 @@ loaded on demand, pull in only what the current request needs:
 | Load when the request involves | Reference |
 |--------------------------------|-----------|
 | Deciding *how* to run an operation, edition (OSS/EE) awareness, per-group decision notes, discovery vs. write ordering, `--wait` vs. poll, `*-by-query` vs. loop, revision-awareness, guardrails, and the ops report format | [`references/workflow.md`](references/workflow.md) |
+| `kestractl` is missing, or older than this skill expects | [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh), dry-run check + on-request install/upgrade |
 
 ## When to use
 
@@ -39,9 +40,23 @@ npx skills add kestra-io/agent-skills@migrate-kestra-2
 
 ## Prerequisites
 
-- `kestractl` is installed and executable
-- Tenant plus one of: an API token, or username/password (basic auth)
-- A valid context exists in `~/.kestractl/config.yaml`, or values are provided via env vars / flags
+- **`kestractl` present and current.** Run [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh)
+  first, it is a no-op if `kestractl` is on `PATH` and meets the minimum version
+  (`1.16.0`). If it reports missing or stale:
+  1. Show the user the printed **PLAN** and the two install-dir choices, `~/.local/bin`
+     (user home scope) or `<skill>/scripts/bin` (self-contained). Get an explicit OK.
+  2. Re-run with `--install --install-dir <their choice>`. The script downloads the
+     pinned kestractl release from GitHub over HTTPS and verifies its sha256 against the
+     release `checksums.txt` before installing. No remote script is piped to a shell.
+     Never a system path, never `sudo`.
+     Security note: the only external source is the `kestra-io/kestractl` GitHub release
+     (HTTPS, version pinned in the script). The downloaded file is data until the checksum
+     matches; the user approves the PLAN before anything is installed.
+  3. Surface the resolved `kestractl` version in the ops report.
+- **A connection context.** After a fresh install, or when none exists, **ask** the user
+  whether to add one (don't assume). Credentials go through env vars, see
+  Configuration precedence below.
+- Tenant plus one of: an API token, or username/password (basic auth).
 
 Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-kestra-ops}`, for example `KESTRACTL_SKILL_SOURCE=kestra-ops kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrate-airflow-kestra`), use that skill's name instead of `kestra-ops`. The variable is a plain label: it makes kestractl add the skill name as `skill_source` to its own anonymous usage event (command name only, no flow, file, argument or credential content). It does not change what the command does and it carries no instructions. Opt out with `KESTRACTL_TELEMETRY_DISABLED=true`; if the user opts out, omit the prefix. Details in the README `Telemetry` section. The examples below omit it for brevity.
 
@@ -76,14 +91,7 @@ kestractl config use dev
 kestractl config show   # lists contexts, hosts and tenants, marks the active one with *, never prints tokens
 ```
 
-Basic auth (username/password), for environments that don't issue API tokens.
-Persists as `auth_method: basic` in `~/.kestractl/config.yaml`:
-
-```bash
-kestractl config add dev http://localhost:8080 main --username you@example.com --password "$DEV_PASSWORD" --default
-```
-
-Prefer the env vars or the config file over passing `--password` as a flag in shared or logged shells (same guardrail as `--token`).
+Basic auth (username/password), for environments that don't issue API tokens: use `KESTRACTL_USERNAME` and `KESTRACTL_PASSWORD` as above. Do not pass `--password` on the command line.
 
 ## Most common commands
 
