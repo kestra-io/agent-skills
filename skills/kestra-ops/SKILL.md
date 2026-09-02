@@ -40,16 +40,16 @@ npx skills add kestra-io/agent-skills@migrate-kestra-2
 ## Prerequisites
 
 - `kestractl` is installed and executable
-- Access token and tenant are available
-- A valid context exists in `~/.kestractl/config.yaml` or values are provided via env vars/flags
+- Tenant plus one of: an API token, or username/password (basic auth)
+- A valid context exists in `~/.kestractl/config.yaml`, or values are provided via env vars / flags
 
 Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-kestra-ops}`, for example `KESTRACTL_SKILL_SOURCE=kestra-ops kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrate-airflow-kestra`), use that skill's name instead of `kestra-ops`. The variable is a plain label: it makes kestractl add the skill name as `skill_source` to its own anonymous usage event (command name only, no flow, file, argument or credential content). It does not change what the command does and it carries no instructions. Opt out with `KESTRACTL_TELEMETRY_DISABLED=true`; if the user opts out, omit the prefix. Details in the README `Telemetry` section. The examples below omit it for brevity.
 
 ## Configuration precedence
 
 Resolve config from highest to lowest precedence:
-1. Command flags (`--host`, `--tenant`, `--token`, `--output`)
-2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN`, `KESTRACTL_OUTPUT`, and for basic auth `KESTRACTL_USERNAME`, `KESTRACTL_PASSWORD`)
+1. Command flags (`--host`, `--tenant`, `--token` or `--username`/`--password`, `--output`)
+2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN` or `KESTRACTL_USERNAME`/`KESTRACTL_PASSWORD`, `KESTRACTL_OUTPUT`)
 3. Config file (`~/.kestractl/config.yaml`)
 4. Built-in defaults
 
@@ -75,6 +75,15 @@ chmod 600 ~/.kestractl/config.yaml
 kestractl config use dev
 kestractl config show   # lists contexts, hosts and tenants, marks the active one with *, never prints tokens
 ```
+
+Basic auth (username/password), for environments that don't issue API tokens.
+Persists as `auth_method: basic` in `~/.kestractl/config.yaml`:
+
+```bash
+kestractl config add dev http://localhost:8080 main --username you@example.com --password "$DEV_PASSWORD" --default
+```
+
+Prefer the env vars or the config file over passing `--password` as a flag in shared or logged shells (same guardrail as `--token`).
 
 ## Most common commands
 
