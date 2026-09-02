@@ -11,21 +11,22 @@ signatures come from `kestractl <group> <command> --help` (see Command discovery
    installs only with `--install`). Note the resolved version for the report.
 2. Resolve and confirm the target context (host, tenant, context name) and the
    **Kestra edition** (OSS / EE), see Edition awareness below.
-4. Run read-only discovery first (`list` / `get` / `search*`).
-5. Validate artifacts before any write (`flows validate`, `dashboards validate`,
+3. Run read-only discovery first (`list` / `get` / `search*`).
+4. Validate artifacts before any write (`flows validate`, `dashboards validate`,
    `test-suites validate`).
-6. Execute the requested operation with explicit flags, never rely on defaults for
+5. Execute the requested operation with explicit flags, never rely on defaults for
    `--namespace`, `--override`, `--fail-fast`.
-7. Verify outcomes: `--wait` / `executions watch` for runs, a follow-up `get` /
+6. Verify outcomes: `--wait` / `executions watch` for runs, a follow-up `get` /
    `list` for writes.
-8. Return a concise ops report (see Ops report format).
+7. Return a concise ops report (see Ops report format).
 
 ## Edition awareness
 
 The user states the edition up front (it is a required input). Do not probe for it.
 
 - **EE-only command groups:** `dashboards`, `apps`, `assets`, `test-suites`, `users`,
-  `groups`, `roles`, `service-accounts`, `bindings`, `invitations`, and the
+  `groups`, `roles`, `service-accounts`, `bindings`, `invitations`, `policies`,
+  `reusable-inputs`, `tenants`, and the
   `blueprints flow` / `blueprints custom` subcommands. Everything else is OSS.
 - If the request needs an EE-only group and the edition is OSS (or unknown):
   **stop and say so**, name the group, state that it requires EE, and offer the
@@ -81,6 +82,8 @@ read-only and OSS, safe for discovery and for pulling a starting flow YAML.
 **plugins**, Offline plugin-JAR download for self-hosted deployments; does not
 touch the running instance. Read-mostly and safe.
 
+**mcp-servers**, `list` / `get` / `tools` are safe. `enable` / `disable` / `delete` change what MCP clients can reach, confirm before prod. The `default` server cannot be deleted.
+
 **workers**, `registration-tokens generate` runs offline, no instance required.
 Safe.
 
@@ -100,6 +103,28 @@ Safe.
   a live flow; `delete-revisions` is irreversible.
 - **Explicit flags always:** `--namespace`, `--override`, `--fail-fast`, `--yes`
   are never assumed, pass them deliberately or not at all.
+
+## Failure handling
+
+`kestractl` exits `1` for **any** command error (Cobra `RunE` → `os.Exit(1)`) and
+writes a message to stderr. There are no per-class exit codes, **classify by the
+stderr message, not the exit code.** A non-zero exit from `flows validate` or
+`executions watch` is a *result* signal (the flow is invalid / the execution
+failed), not a CLI malfunction, treat those per their rows below.
+
+| Class | Signal | What to do |
+|-------|--------|-----------|
+| **Auth** | `401`, `Authentication required`, `unauthorized`, `invalid token`, `authentication failed` | Stop. Surface it and prompt for re-auth (new token, or `config add`/`config use`). **Never retry a write with the same credentials.** |
+| **Tenant / permission** | `403`, `Access denied`, `Unknown tenant` on every call | Likely a wrong tenant name (it is not always `main`; EE instances often use `default`). On EE try `kestractl tenants list` (needs instance-owner rights) to see the tenants. If the user has exactly one tenant and the operation is read-only, use it and say so in the report. Otherwise ask the user, do not guess. If the tenant is right, it is a permission problem: report it, do not retry. |
+| **Connectivity** | `connection refused`, `no such host`, `i/o timeout`, `context deadline exceeded`, TLS errors | Stop and report the host that failed. **Do not** silently retry against another configured context, confirm the target with the user first. |
+| **Validation** | `flows validate` (or `dashboards validate` / `test-suites validate`) exits non-zero | Expected outcome, not a recoverable error. Surface the reported detail (constraint / line) and **do not proceed to `deploy`**. |
+| **Partial / bulk** | `deploy ./dir/`, `nsfiles upload ./dir`, `*-by-query`, `*-bulk` exits non-zero | Some items may have succeeded. Re-list or parse the JSON output and report **which items succeeded and which failed**, item by item, never a single pass/fail. Do not assume `--fail-fast` was set (without it, later items still ran). |
+| **Not found / conflict** | `404`, `not found`, `already exists` | Report as-is. For `already exists` on a write, ask before re-running with `--override`. |
+
+**Never auto-retry a write** (`deploy`, `run`, `upload`, `delete`, `set`,
+`enable`/`disable`, `*-by-query`, `*-bulk`, `namespace-sync`) after a failure -
+the partial state is unknown. Read-only retries (`list`, `get`, `search*`) are
+fine, e.g. one retry on a transient connectivity blip.
 
 ## Guardrails
 
@@ -121,4 +146,6 @@ Safe.
 - Context used (host, tenant, context name, edition, kestractl version)
 - Commands executed (grouped by read vs write)
 - Results (success / failure and key IDs; for bulk ops, counts per outcome)
+- Failures, if any: the class (auth / connectivity / validation / partial / …), the
+  stderr detail, and, for bulk ops, the per-item success/failure list
 - Risks, rollback notes, and follow-up actions

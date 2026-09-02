@@ -13,7 +13,7 @@ loaded on demand, pull in only what the current request needs:
 
 | Load when the request involves | Reference |
 |--------------------------------|-----------|
-| Deciding *how* to run an operation, edition (OSS/EE) awareness, per-group decision notes, discovery vs. write ordering, `--wait` vs. poll, `*-by-query` vs. loop, revision-awareness, guardrails, and the ops report format | [`references/workflow.md`](references/workflow.md) |
+| Deciding *how* to run an operation, edition (OSS/EE) awareness, per-group decision notes, discovery vs. write ordering, `--wait` vs. poll, `*-by-query` vs. loop, revision-awareness, failure handling, guardrails, and the ops report format | [`references/workflow.md`](references/workflow.md) |
 | `kestractl` is missing, or older than this skill expects | [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh), dry-run check + on-request install/upgrade |
 
 ## When to use
@@ -42,10 +42,9 @@ npx skills add kestra-io/agent-skills@migrate-kestra-2
 
 - **`kestractl` present and current.** Run [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh)
   first, it is a no-op if `kestractl` is on `PATH` and meets the minimum version
-  (`1.16.0`). If it reports missing or stale:
-  1. Show the user the printed **PLAN** and the two install-dir choices, `~/.local/bin`
-     (user home scope) or `<skill>/scripts/bin` (self-contained). Get an explicit OK.
-  2. Re-run with `--install --install-dir <their choice>`. The script downloads the
+  (`3.0.0`). If it reports missing or stale:
+  1. Show the user the printed **PLAN** (install dir `~/.local/bin`). Get an explicit OK.
+  2. Re-run with `--install`. The script downloads the
      pinned kestractl release from GitHub over HTTPS and verifies its sha256 against the
      release `checksums.txt` before installing. No remote script is piped to a shell.
      Never a system path, never `sudo`.
@@ -77,7 +76,7 @@ export KESTRACTL_TOKEN=...   # set in your shell or secret manager, never typed 
 # basic auth instead of a token: export KESTRACTL_USERNAME and KESTRACTL_PASSWORD the same way
 ```
 
-The tenant is not always `main`. A 403 or `Unknown tenant` on every call means the tenant name is wrong: check `GET <host>/api/v1/me` (EE lists the user's tenants) and use that name.
+The tenant is not always `main`. A 403 or `Unknown tenant` on every call means the tenant name is wrong: on EE try `kestractl tenants list` (needs instance-owner rights), otherwise ask the user for the tenant name. Do not call the API with curl.
 
 `--config <file>` makes every command read that file, but `kestractl config add` ignores it and always writes `~/.kestractl/config.yaml`. So a separate config file must be created by hand (`chmod 600`), and `config add` cannot fill it. To keep a throwaway context out of the user's config, use the env vars above instead.
 
@@ -112,7 +111,8 @@ Do not rely on a copy of the CLI docs here. Ask the installed binary: `kestractl
 
 These apply even when you load no reference. Before the first write, also read [`references/workflow.md`](references/workflow.md).
 
-- Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=kestra-ops` (see Prerequisites).
+- Prefix every `kestractl` call with the skill-source label described in Prerequisites (the delegating skill's name if there is one, omitted if the user opted out of telemetry).
+- Never use `--verbose` in shared output (it prints credentials), and never `cat` or read `~/.kestractl/config.yaml` or a netrc file. `kestractl config show` is the safe way to see contexts.
 - Confirmation is a separate step from the request. Asking to delete or overwrite is not the confirmation. Before an overwrite or recursive delete (`flows deploy --override`, `nsfiles upload --override`, `nsfiles delete --recursive`, `*-by-query`, `config use`), list what matches, show the exact command, target context and scope, and wait for an explicit yes in a later message. If the user says they cannot answer, stop and print the command instead of running it. Never add `--force` or `--yes` to skip this.
 - Never put a token or password in a command, log or report. Use env vars.
 - EE-only groups (`policies`, `dashboards`, `apps`, `users`, ...) on an OSS instance: stop and say so, do not run them to test. If the user gives conflicting editions, ask which one.
