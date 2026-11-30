@@ -22,13 +22,12 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 21+ and a run
    ```
    The JAR ships without plugins. Provision them with `kestractl plugins download` (see `backend-config.md`) and point Kestra at the folder with `KESTRA_PLUGINS_PATH` in `kestra.env`, or enable plugin auto-install as the docs describe for your version.
 4. Copy `standalone/application.yaml` to `/etc/kestra/application.yaml`. For other backends use `backend-config.md`.
-5. Create `/etc/kestra/kestra.env` with `KESTRA_DB_PASSWORD`, `KESTRA_ADMIN_EMAIL`, `KESTRA_ADMIN_PASSWORD` (and `KESTRA_EE_*` for EE, see `ee.md`). Generate the passwords, do not reuse one. `sudo chmod 600` it.
+5. Create `/etc/kestra/kestra.env` with `KESTRA_DB_PASSWORD`, `KESTRA_ADMIN_EMAIL`, `KESTRA_ADMIN_PASSWORD` (and `KESTRA_EE_*` for EE, see `ee.md`). Generate the passwords, do not reuse one. Make it owned by `kestra` and unreadable by others: `sudo chown kestra:kestra /etc/kestra/kestra.env && sudo chmod 600 /etc/kestra/kestra.env`.
 6. Foreground run first, to see errors before systemd hides them:
    ```bash
-   sudo -u kestra env $(cat /etc/kestra/kestra.env | xargs) \
-     java -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml
+   sudo -u kestra bash -c 'set -a; . /etc/kestra/kestra.env; set +a; exec java -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml'
    ```
-   Wait for the server to listen on 8080, run the health checks (`health.md`), then stop it with Ctrl+C.
+   The file is sourced by the `kestra` user, so secrets never appear in the process arguments. Wait for the server to listen on 8080, run only the probes from `health.md` section 1 (the kestractl smoke test needs the context from `bootstrap.md`, so run it after bootstrap), then stop it with Ctrl+C.
 7. Install the service:
    ```bash
    sudo cp standalone/kestra.service /etc/systemd/system/kestra.service

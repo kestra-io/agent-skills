@@ -49,7 +49,7 @@ services:
       retries: 30
 
   kestra:
-    image: kestra/kestra:${KESTRA_VERSION:?set in .env}
+    image: registry.kestra.io/docker/kestra-ee:${KESTRA_VERSION:?set in .env}
     command: server standalone
     depends_on:
       postgres:

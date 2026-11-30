@@ -13,12 +13,15 @@ configurations:
         type: postgres
       storage:
         type: gcs   # or s3, azure. See backend-config.md. For local: type: local plus local.basePath (pod storage is lost on restart)
+        gcs:        # required for gcs: without it the pod crash-loops on storage setup
+          bucket: <bucket>
+          projectId: <project-id>
       url: https://kestra.example.com/
   secrets:
     - name: kestra-db          # Secret holding the datasource block, see below
       key: datasource.yml
 
-# kubectl create secret generic kestra-db --from-file=datasource.yml=./datasource.yml
+# kubectl create secret generic kestra-db -n kestra --from-file=datasource.yml=./datasource.yml
 # datasource.yml (chmod 600, never committed):
 #   datasources:
 #     postgres:

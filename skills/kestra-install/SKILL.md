@@ -42,8 +42,8 @@ Ask once for what is missing, default to the simplest option:
 2. Generate the backend config (`references/backend-config.md`) and provision plugins from it.
 3. EE only: set up the license (`references/ee.md`).
 4. Follow the target reference to install.
-5. Verify the install is healthy (`references/health.md`).
-6. Bootstrap the first admin and a `kestractl` context (`references/bootstrap.md`).
+5. Verify the probes (`references/health.md`, section 1).
+6. Bootstrap the first admin and a `kestractl` context (`references/bootstrap.md`), then run the kestractl smoke test (`references/health.md`, section 2).
 7. Apply first-run maintenance and hardening (`references/maintenance.md`).
 8. Hand off to `kestra-ops`.
 

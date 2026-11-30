@@ -30,11 +30,11 @@ Set through `deployments.<role>.enabled`:
    helm repo add kestra https://helm.kestra.io/
    helm repo update
    ```
-3. Copy a values template, fill the backend block (see `backend-config.md`), and create the Secret for credentials.
+3. Create the namespace with `kubectl create namespace kestra`. Copy a values template, fill the backend block (see `backend-config.md`), and create the Secret for credentials in that namespace (`-n kestra`).
 4. Dry run: `helm template kestra kestra/kestra -n kestra -f values.yaml > /dev/null`
 5. Install:
    ```bash
-   helm install kestra kestra/kestra -n kestra --create-namespace -f values.yaml
+   helm install kestra kestra/kestra -n kestra -f values.yaml
    ```
 6. Verify with `health.md` (`kubectl rollout status`, probes), then hand off to `kestra-ops`.
 

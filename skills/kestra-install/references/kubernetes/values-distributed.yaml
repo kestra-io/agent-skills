@@ -33,6 +33,9 @@ configurations:
         type: postgres
       storage:
         type: gcs   # see values-standalone.yaml for alternatives
+        gcs:        # required for gcs: without it the pods crash-loop on storage setup
+          bucket: <bucket>
+          projectId: <project-id>
       url: https://kestra.example.com/
   secrets:
     - name: kestra-db

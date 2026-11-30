@@ -15,19 +15,24 @@ Start from the smallest one that fits. Move up only on a measured need.
 
 Ask for expected concurrency and data volume if the user did not say. No answer: `jdbc-postgres`.
 
-Redis, Elasticsearch and Kafka backends are Enterprise only, so the three EE recipes need a license (see `ee.md`) and the EE image. On OSS only `jdbc-postgres` works. The EE recipes were checked for syntax only, not run against a license: check their keys against the Kestra docs for the chosen version.
+Redis, Elasticsearch and Kafka backends are Enterprise only, so the three EE recipes need a license (see `ee.md`) and use the EE image (`kestra-ee`). On OSS only `jdbc-postgres` works. The EE recipes were checked for syntax only, not run against a license: check their keys against the Kestra docs for the chosen version.
 
 Tested on Kestra 2.0.x and 1.3.x (`jdbc-postgres`). Set `KESTRA_VERSION` to the chosen major.
 
 ## Steps
 
+0. EE recipes only: they use the `registry.kestra.io/docker/kestra-ee` image. Log in first with the license credentials from `ee.md`, read from env vars (never as literal arguments):
+   ```bash
+   printf %s "$KESTRA_REGISTRY_PASSWORD" | docker login registry.kestra.io -u "$KESTRA_REGISTRY_USER" --password-stdin
+   ```
+   Check the registry name and credentials against the Kestra docs for your version.
 1. Copy the recipe and its env file next to each other:
    ```bash
    cp jdbc-postgres.yml docker-compose.yml
    cp jdbc-postgres.env.example .env
    chmod 600 .env
    ```
-2. Fill `.env`. Pin `KESTRA_VERSION` to a real tag. Generate passwords with `openssl rand -base64 24`. Never paste a secret into the compose file.
+2. Fill `.env`. Pin `KESTRA_VERSION` to a real tag. Generate passwords with `openssl rand -hex 24` (URI-safe: Redis passwords go into a URI, and `/` or `+` from base64 break it). Never paste a secret into the compose file.
 3. Validate: `docker compose config -q`
 4. Start: `docker compose up -d`
 5. Verify with the health checks (`health.md`), then hand off to `kestra-ops`.

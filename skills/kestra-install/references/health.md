@@ -30,6 +30,8 @@ curl -fsS http://localhost:8081/health
 
 ## 2. Smoke test with kestractl
 
+Run this after `bootstrap.md`: it needs the kestractl context created there. On a fresh install, do section 1 first, bootstrap, then come back here.
+
 A running process does not prove webserver, scheduler, worker, repository and queue work together. Run a minimal flow end to end, using the context from `bootstrap.md`:
 
 ```yaml
