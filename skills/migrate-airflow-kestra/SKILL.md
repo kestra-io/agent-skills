@@ -55,7 +55,7 @@ Read the DAG file in full. Extract:
 
 ### Step 2 — Load and validate the Kestra schema
 
-If the user has a Kestra instance, prefer its own schema. It matches the plugins actually installed. Save it to a private temp file, over HTTPS, with credentials in a `chmod 600` netrc file (never a literal argument):
+If the user has a Kestra instance, prefer its own schema. It matches the plugins actually installed. It is the full schema (about 16 MB), so it goes to a private temp file and only the needed definitions are extracted below, never loaded whole into context. Fetch it over HTTPS, with credentials in a `chmod 600` netrc file (never a literal argument):
 
 ```bash
 schema=$(mktemp)

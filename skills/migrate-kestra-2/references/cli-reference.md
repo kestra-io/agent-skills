@@ -47,13 +47,21 @@ Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each
 
 ```bash
 kestractl version                                                            # (`--version` is not a flag)
-kestractl config add <name> <host> <tenant> --token "$KESTRA_TOKEN"          # secret from an env var, never a literal
+kestractl config add <name> <host> <tenant> --token "$KESTRACTL_TOKEN"      # or --username "$KESTRA_USER" --password "$KESTRA_PASSWORD" (basic auth, OSS). $VAR only, never a literal
 kestractl flows list [namespace]                                            # inventory / export source (namespace is positional)
 kestractl flows validate v2-flows/ --output json                            # server-side, needs a 2.0 endpoint
 kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error. Overwrites: confirm with the user first
 ```
 
-**Targeting an instance:** there is no `--context` flag — every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), select the target **per command** with explicit global flags (`--host <url> --tenant <t>`) and the credentials from env vars (`KESTRACTL_TOKEN`, set in the shell, never typed in a command or logged), and leave `config use` untouched mid-run — a validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration.
+**Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. Two safe ways:
+
+```bash
+# API token: set it for that command only
+KESTRACTL_TOKEN="$V2_TOKEN" kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
+
+# Basic auth or any auth: one config file per instance (chmod 600), no secret on the command line
+kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
+```
 
 `validate --output json` returns per-flow `{file_path, flow_id, success, constraints[]}`; exit 1 when any flow fails but stdout stays parseable (empty stdout = auth/host error).
 
@@ -71,7 +79,7 @@ kestractl flows deploy v2-flows/ --override                                 # --
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON
 ```
 
-Raw-API fallbacks (credentials in a `chmod 600` netrc file, never as a literal argument; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
+Raw-API fallbacks (basic auth through a `chmod 600` netrc file; for an API token use `-H "Authorization: Bearer $KESTRACTL_TOKEN"` instead of `--netrc-file`; never a literal credential; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
 
 ```bash
 curl --netrc-file ~/.kestra.netrc -X POST "<host>/api/v1/<tenant>/executions/<namespace>/<flow>" -H 'Content-Type: multipart/form-data' [-F <input>=<value>]

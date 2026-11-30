@@ -42,7 +42,14 @@ Do **not** use this skill to author a brand-new flow from a description — that
 
 ### Step 1 — Load the schema (authoritative)
 
-If the user has a Kestra instance, prefer its own schema (`GET <host>/api/v1/plugins/schemas/flow`, tenant-less path). Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`). Never download the full flow schema, it is about 16 MB: fetch the schema of each task and trigger type found in the flow.
+If the user has a Kestra instance, prefer its own schema (`GET <host>/api/v1/plugins/schemas/flow`, tenant-less path, credentials from a `chmod 600` netrc file or env var, never a literal argument). It is the full schema (about 16 MB): save it to a private temp file and extract only the needed definitions with a small script (see the `migrate-airflow-kestra` skill, Step 2). Never load it whole into context. Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`) and fetch one type at a time.
+
+Look up every type and property the audit touches, not only the ones already in the flow:
+- every task and trigger type found in the flow;
+- flow-level properties: `concurrency`, `sla`, `checks`, `afterExecution`, flow-level `retry`, `inputs` types;
+- every task type the hardening adds, for example alerting tasks in `errors`.
+
+After the edits, validate the whole flow.
 
 The schema is the **source of truth** for which properties and types
 exist in the target version. Never recommend a property absent from the schema, this is
