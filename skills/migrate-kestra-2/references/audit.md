@@ -16,7 +16,7 @@ Ask these even when detection could answer them — the user sees where the agen
 
 | Probe | Command | Feeds |
 |---|---|---|
-| Migration CLI present | `kestra-migrate --version` (install: `curl -fsSL https://raw.githubusercontent.com/kestra-io/kestra2-flow-migration/main/install-scripts/install.sh \| bash`) | readiness checklist |
+| Migration CLI present | `kestra-migrate --version` (install: pinned release binary from the `kestra-io/kestra2-flow-migration` GitHub releases, see cli-reference) | readiness checklist |
 | kestractl present + contexts | `kestractl version`; `kestractl config show` | readiness checklist |
 | Instance reachable, version, edition | `GET <host>/api/v1/configs` (tenant-less path) → `version` + `edition` | topology |
 | Flow inventory | `kestractl flows list <namespace>` (positional) → counts; hard-fails on legacy aliases like `ENUM` — raw-API fallback in cli-reference.md §Field gotchas | complexity evidence |
