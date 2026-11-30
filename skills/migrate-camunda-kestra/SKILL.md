@@ -97,17 +97,17 @@ Write `<output-dir>/MIGRATION.md`: the mapped table (BPMN node id, type, Kestra 
 | Script task (FEEL or other) | Script task in the matching language. Translate FEEL to Pebble, see below |
 | Business rule task (DMN) | Needs a decision: port the decision table to `Switch`/`If`, or call it from a script |
 | Send task, throw message event | Notification task or `io.kestra.plugin.core.http.Request` to the receiver |
-| Call activity | `io.kestra.plugin.core.flow.Subflow` (`namespace`, `flowId`). Migrate the called process to its own flow. Map `zeebe:ioMapping` to `inputs:` and `outputs:` |
+| Call activity | `io.kestra.plugin.core.flow.Subflow` (`namespace`, `flowId`). Migrate the called process to its own flow. Map `zeebe:input` to `inputs:`. Map `zeebe:output` to `outputs:` on the called flow, then read them in the parent as `{{ outputs.<subflow_task>.outputs.<name> }}` |
 | Embedded sub-process | A `Sequential` block (or `Parallel`) holding the inner tasks |
 | Multi-instance (parallel) | `io.kestra.plugin.core.flow.Loop` over `values:`, element as `{{ item.value }}`, `concurrencyLimit: 0` |
 | Multi-instance (sequential) | `Loop` with `concurrencyLimit: 1` |
 | Start event, none | Manual execution, no trigger |
 | Start event, timer | `io.kestra.plugin.core.trigger.Schedule` (ISO-8601 cycle to cron, see below) |
 | Start event, message | `io.kestra.plugin.core.trigger.Webhook` (push) or a polling trigger on the source system |
-| Intermediate timer catch event | Delay task for short waits. For long waits, `io.kestra.plugin.core.flow.Pause` with `delay:` |
+| Intermediate timer catch event | `io.kestra.plugin.core.flow.Sleep` (`duration:`) for short waits. For long waits, `io.kestra.plugin.core.flow.Pause` with `pauseDuration:` |
 | Intermediate message catch event | `Pause` resumed through the API, or a flow trigger split into two flows |
 | Boundary timer event | `timeout:` on the task (interrupting). Non-interrupting: needs a decision |
-| Boundary error event | Task `retry:` for transient errors, flow or task-level `errors:` for handling |
+| Boundary error event | Task or flow `errors:` (the error path). A boundary error catches a BPMN error thrown on purpose (a business outcome like `CARD_DECLINED`), so do not map it to `retry:`. Map `zeebe:taskDefinition` `retries` to `retry:` |
 | Error end event | A `Fail` task |
 | End event, none | End of `tasks:` |
 | Task listener, execution listener | Needs a decision |
@@ -121,11 +121,17 @@ Camunda 8 expressions are FEEL (`=order.amount > 100`). Kestra uses Pebble. Tran
 
 | FEEL | Pebble |
 |---|---|
-| `=x > 100` | `{{ x > 100 }}` |
+| `=x > 100` | `{{ inputs.x > 100 }}` |
+| `=status = "PAID"` | `{{ inputs.status == "PAID" }}` (FEEL `=` is Pebble `==`) |
+| `!=`, `=not(x)` | `!=`, `{{ not x }}` |
+| `="a" + b` | `{{ "a" ~ b }}` (string concat is `~`) |
+| `=x = null` | `{{ x is null }}` |
 | `=a and b` / `=a or b` | `{{ a and b }}` / `{{ a or b }}` |
 | `=if c then a else b` | `{{ c ? a : b }}` |
 | `=order.items` | `{{ inputs.order.items }}` (or `outputs.<task>...`) |
 | `=count(list)` | `{{ list \| length }}` |
+
+Every FEEL variable must resolve to `inputs`, `vars`, `outputs.<task>` or `item.value`. A bare name is undefined in Kestra.
 
 Quote Pebble in YAML with double quotes. Read JSON strings with `fromJson()`.
 
@@ -135,9 +141,11 @@ Quote Pebble in YAML with double quotes. Read JSON strings with `fromJson()`.
 |---|---|
 | `timeCycle` `R/PT1H` | `cron: "@hourly"` |
 | `timeCycle` `R/P1D` | `cron: "@daily"` |
-| `timeCycle` cron expression | the same `cron:` |
+| `timeCycle` `R/<start>/<period>` (start anchor) | Derive minute and hour from the anchor (`R/2026-01-01T08:30:00Z/P1D` is `30 8 * * *`) and set `timezone` |
+| `timeCycle` bounded `Rn/...` (`R5/PT1H`) | Needs a decision: Kestra `Schedule` has no run count. Flag it, do not map it to an unbounded cron |
+| `timeCycle` cron expression | Zeebe uses 6 fields, seconds first (`0 0 9 * * MON-FRI`). Drop the leading seconds field when it is `0`, otherwise set `withSeconds: true` |
 | `timeDate` (one shot) | Needs a decision: a manual run, or a `Schedule` the user disables after the first run |
-| `timeDuration` | A delay or `Pause` with `delay:`, not a trigger |
+| `timeDuration` | `Sleep` (`duration:`) or `Pause` with `pauseDuration:`, not a trigger |
 
 ## Constructs with no clean equivalent
 
