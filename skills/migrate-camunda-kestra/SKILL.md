@@ -61,7 +61,7 @@ Never drop a node silently. Every node ends up in a flow task, a `# TODO(migrati
 If the user has a Kestra instance, prefer it: it matches the installed plugins.
 
 - Schema: `GET <host>/api/v1/plugins/schemas/flow` (tenant-less path). It is large, extract only the definitions you need.
-- Validation: `POST <host>/api/v1/flows/validate` with `Content-Type: application/x-yaml` and the flow as body. Validate every generated flow, the called ones too.
+- Validation: `POST <host>/api/v1/<tenant>/flows/validate` (`main` by default, or the tenant from the user's context) with `Content-Type: application/x-yaml` and the flow as body. Validate every generated flow, the called ones too.
 - Credentials: read them from the environment or a `chmod 600` netrc file (`curl --netrc-file`). Never put a token or password as a literal argument, and never write it to the output files or the report.
 
 Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`). Never download the full flow schema, it is about 16 MB:
@@ -106,8 +106,8 @@ Write `<output-dir>/MIGRATION.md`: the mapped table (BPMN node id, type, Kestra 
 | Start event, message | `io.kestra.plugin.core.trigger.Webhook` (push) or a polling trigger on the source system |
 | Intermediate timer catch event | `io.kestra.plugin.core.flow.Sleep` (`duration:`) for short waits. For long waits, `io.kestra.plugin.core.flow.Pause` with `pauseDuration:` |
 | Intermediate message catch event | `Pause` resumed through the API, or a flow trigger split into two flows |
-| Boundary timer event | `timeout:` on the task (interrupting). Non-interrupting: needs a decision |
-| Boundary error event | Task or flow `errors:` (the error path). A boundary error catches a BPMN error thrown on purpose (a business outcome like `CARD_DECLINED`), so do not map it to `retry:`. Map `zeebe:taskDefinition` `retries` to `retry:` |
+| Boundary timer event | Interrupting: `timeout:` on the task, plus an `errors:` handler that runs the timer's outgoing branch (for example "not paid in 24h, cancel order"). `errors:` exists only on flowable tasks and the flow, so wrap the task in a `Sequential` or use flow-level `errors:`. If the branch is not trivial, needs a decision. Non-interrupting: needs a decision |
+| Boundary error event | Wrap the task in a `Sequential` with `errors:` holding the error path, or use flow-level `errors:`. Runnable tasks have no `errors:`. A boundary error catches a BPMN error thrown on purpose (a business outcome like `CARD_DECLINED`), so do not map it to `retry:`. Map `zeebe:taskDefinition` `retries` to `retry:` |
 | Error end event | A `Fail` task |
 | End event, none | End of `tasks:` |
 | Task listener, execution listener | Needs a decision |
@@ -123,13 +123,13 @@ Camunda 8 expressions are FEEL (`=order.amount > 100`). Kestra uses Pebble. Tran
 |---|---|
 | `=x > 100` | `{{ inputs.x > 100 }}` |
 | `=status = "PAID"` | `{{ inputs.status == "PAID" }}` (FEEL `=` is Pebble `==`) |
-| `!=`, `=not(x)` | `!=`, `{{ not x }}` |
-| `="a" + b` | `{{ "a" ~ b }}` (string concat is `~`) |
-| `=x = null` | `{{ x is null }}` |
-| `=a and b` / `=a or b` | `{{ a and b }}` / `{{ a or b }}` |
-| `=if c then a else b` | `{{ c ? a : b }}` |
+| `!=`, `=not(x)` | `!=`, `{{ not inputs.x }}` |
+| `="a" + b` | `{{ "a" ~ inputs.b }}` (string concat is `~`) |
+| `=x = null` | `{{ inputs.x is null }}` |
+| `=a and b` / `=a or b` (`a`, `b` are variables) | `{{ inputs.a and inputs.b }}` / `{{ inputs.a or inputs.b }}` |
+| `=if c then a else b` | `{{ inputs.c ? inputs.a : inputs.b }}` |
 | `=order.items` | `{{ inputs.order.items }}` (or `outputs.<task>...`) |
-| `=count(list)` | `{{ list \| length }}` |
+| `=count(list)` | `{{ inputs.list \| length }}` |
 
 Every FEEL variable must resolve to `inputs`, `vars`, `outputs.<task>` or `item.value`. A bare name is undefined in Kestra.
 
