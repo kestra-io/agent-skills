@@ -2,11 +2,7 @@
 
 ## kestra-migrate
 
-Zero-config Go binary over **local YAML files** — no API access, no kestractl context, no network. Install:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/kestra-io/kestra2-flow-migration/main/install-scripts/install.sh | bash
-```
+Zero-config Go binary over **local YAML files** — no API access, no kestractl context, no network. Install: download the binary of a pinned release from https://github.com/kestra-io/kestra2-flow-migration/releases, verify its checksum, put it on the `PATH`. Never pipe a remote script into a shell.
 
 One root command:
 
@@ -47,17 +43,17 @@ Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` o
 
 ## kestractl (export / validate / deploy)
 
-Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-kestra-2`, telemetry tag only):
+Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-kestra-2`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
 kestractl version                                                            # (`--version` is not a flag)
-kestractl config add <name> <host> <tenant> --username <u> --password <p>   # or --token
+kestractl config add <name> <host> <tenant> --token "$KESTRA_TOKEN"          # secret from an env var, never a literal
 kestractl flows list [namespace]                                            # inventory / export source (namespace is positional)
 kestractl flows validate v2-flows/ --output json                            # server-side, needs a 2.0 endpoint
-kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error
+kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error. Overwrites: confirm with the user first
 ```
 
-**Targeting an instance:** there is no `--context` flag — every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), select the target **per command** with explicit global flags: `--host <url> --username <u> --password <p> --tenant <t>` (or `--token`), and leave `config use` untouched mid-run — a validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration.
+**Targeting an instance:** there is no `--context` flag — every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), select the target **per command** with explicit global flags (`--host <url> --tenant <t>`) and the credentials from env vars (`KESTRACTL_TOKEN`, set in the shell, never typed in a command or logged), and leave `config use` untouched mid-run — a validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration.
 
 `validate --output json` returns per-flow `{file_path, flow_id, success, constraints[]}`; exit 1 when any flow fails but stdout stays parseable (empty stdout = auth/host error).
 
@@ -75,11 +71,11 @@ kestractl flows deploy v2-flows/ --override                                 # --
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON
 ```
 
-Raw-API fallbacks (also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
+Raw-API fallbacks (credentials in a `chmod 600` netrc file, never as a literal argument; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
 
 ```bash
-curl -u <u>:<p> -X POST "<host>/api/v1/<tenant>/executions/<namespace>/<flow>" -H 'Content-Type: multipart/form-data' [-F <input>=<value>]
-curl -g -u <u>:<p> "<host>/api/v1/<tenant>/executions/search?filters[namespace][EQUALS]=<ns>&size=50"
+curl --netrc-file ~/.kestra.netrc -X POST "<host>/api/v1/<tenant>/executions/<namespace>/<flow>" -H 'Content-Type: multipart/form-data' [-F <input>=<value>]
+curl -g --netrc-file ~/.kestra.netrc "<host>/api/v1/<tenant>/executions/search?filters[namespace][EQUALS]=<ns>&size=50"
 ```
 
 **Field gotchas** (observed against real instances):

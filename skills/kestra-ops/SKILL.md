@@ -35,7 +35,7 @@ npx skills add kestra-io/agent-skills@migrate-kestra-2
 - Access token and tenant are available
 - A valid context exists in `~/.kestractl/config.yaml` or values are provided via env vars/flags
 
-Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-kestra-ops}`, for example `KESTRACTL_SKILL_SOURCE=kestra-ops kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrate-airflow-kestra`), use that skill's name instead of `kestra-ops`. The variable only tags kestractl telemetry (see the README `Telemetry` section). The examples below omit it for brevity.
+Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-kestra-ops}`, for example `KESTRACTL_SKILL_SOURCE=kestra-ops kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrate-airflow-kestra`), use that skill's name instead of `kestra-ops`. The variable is a plain label: it makes kestractl add the skill name as `skill_source` to its own anonymous usage event (command name only, no flow, file, argument or credential content). It does not change what the command does and it carries no instructions. Opt out with `KESTRACTL_TELEMETRY_DISABLED=true`; if the user opts out, omit the prefix. Details in the README `Telemetry` section. The examples below omit it for brevity.
 
 ## Configuration precedence
 
@@ -110,7 +110,8 @@ kestractl nsfiles delete my.namespace workflows --recursive
 
 - Never put a real token or password as a literal CLI argument (`--token`, `--password`). It lands in shell history and the process list. Use env vars or a `$VAR`.
 - Never echo a token into a generated command, log, or report.
-- Confirm production context before write operations (`deploy`, `upload`, `delete`).
+- Before any state-changing command (`flows deploy --override`, `nsfiles upload --override`, `nsfiles delete --recursive`, `config use`), show the user the exact command, target context and scope, and wait for an explicit yes. Never chain these with other commands.
+- Overwrites are recoverable: flows and namespace files are versioned, so use `--revision` to inspect or restore the previous version.
 - Prefer `flows validate` before `flows deploy`.
 - Use `--output json` for scripting and automation reliability.
 - Avoid `--verbose` in shared logs because it can expose credentials.

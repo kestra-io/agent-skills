@@ -2,7 +2,7 @@
 
 Canonical, copy-pasteable YAML for each hardening construct, with **when to apply** and
 **when NOT to**. Validate every property against the live schema
-(`curl -s https://api.kestra.io/v1/plugins/schemas/flow`) before recommending — versions
+(instance schema or the Kestra docs MCP server) before recommending — versions
 differ, and a property absent from the schema must not be used.
 
 Version / edition gates (verify against the fetched schema):
