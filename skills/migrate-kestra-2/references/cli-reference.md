@@ -59,7 +59,10 @@ kestractl flows deploy v2-flows/ --override                                 # --
 # API token: set it for that command only
 KESTRACTL_TOKEN="$V2_TOKEN" kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
 
-# Basic auth or any auth: one config file per instance (chmod 600), no secret on the command line
+# Basic auth: env vars for that command only, no secret on the command line
+KESTRACTL_HOST=https://v2.example KESTRACTL_TENANT=main KESTRACTL_USERNAME="$V2_USER" KESTRACTL_PASSWORD="$V2_PASSWORD" kestractl flows validate v2-flows/ --output json
+
+# Or one config file per instance: create it by hand (chmod 600), `kestractl config add` ignores --config and would write ~/.kestractl/config.yaml
 kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 ```
 

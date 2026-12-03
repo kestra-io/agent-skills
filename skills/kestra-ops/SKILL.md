@@ -56,7 +56,7 @@ export KESTRACTL_TOKEN=...   # set in your shell or secret manager, never typed 
 
 The tenant is not always `main`. A 403 or `Unknown tenant` on every call means the tenant name is wrong: check `GET <host>/api/v1/me` (EE lists the user's tenants) and use that name.
 
-`kestractl config add` always writes `~/.kestractl/config.yaml`, even with `--config <file>`. To keep a throwaway context out of the user's config, use the env vars above instead.
+`--config <file>` makes every command read that file, but `kestractl config add` ignores it and always writes `~/.kestractl/config.yaml`. So a separate config file must be created by hand (`chmod 600`), and `config add` cannot fill it. To keep a throwaway context out of the user's config, use the env vars above instead.
 
 Alternative: a saved context. Pass the secret as a variable, not a literal, and restrict the file:
 

@@ -36,7 +36,7 @@ Never emit the legacy constructs below, they fail to parse:
 
 ### Step 1: Read the BPMN
 
-Do not read the raw file when it may hold secrets: first run `grep -nE "taskHeaders|zeebe:header|password|token|secret|apiKey" <file>` to list the lines that need care, and treat their values as redacted (use only the key names). Then read the XML in full. Extract for each `<process>`:
+Do not read the raw file when it may hold secrets: first list where secrets may sit, printing only line numbers and key names, never values: `grep -noE "(password|token|secret|apiKey)[^=>]*=|taskHeaders|zeebe:header key=\"[^\"]*\"" <file>`. Then read the XML by sections that skip those lines (for example with `sed -n` on the line ranges around them), and never print a `value=` attribute of a header. If the file cannot be read without its values, ask the user for a copy with the values removed. Extract for each `<process>`:
 
 1. **Metadata**: `id`, `name`, `<documentation>`, `isExecutable`
 2. **Flow nodes** and **sequenceFlow** edges (`sourceRef`, `targetRef`, `<conditionExpression>`, default flow on gateways)
