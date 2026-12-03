@@ -60,6 +60,7 @@ kestractl config add dev http://localhost:8080 main --token "$DEV_TOKEN"
 kestractl config add prod https://prod.kestra.io production --token "$PROD_TOKEN"
 chmod 600 ~/.kestractl/config.yaml
 kestractl config use dev
+kestractl config show   # lists contexts, hosts and tenants, marks the active one with *, never prints tokens
 ```
 
 ## Standard workflow
@@ -109,7 +110,7 @@ kestractl nsfiles delete my.namespace workflows --recursive
 
 - Never put a real token or password as a literal CLI argument (`--token`, `--password`). It lands in shell history and the process list. Use env vars or a `$VAR`.
 - Never echo a token into a generated command, log, or report.
-- `kestractl config show` and the config file can hold tokens. Do not run or read them to check a context. Use `kestractl flows list` against the target instead, and never paste the config into the conversation.
+- `kestractl config show` is safe to run: it masks credentials and only prints context names, hosts and tenants. Never `cat` or read `~/.kestractl/config.yaml` or a netrc file, they hold the tokens.
 - Confirm the target context before every write (`deploy`, `upload`, `delete`, `executions run`), especially on production.
 - On top of that, before an overwrite or recursive delete (`flows deploy --override`, `nsfiles upload --override`, `nsfiles delete --recursive`, `config use`), show the user the exact command, target context and scope, and wait for an explicit yes. Never chain these with other commands.
 - Overwrites are recoverable: flows and namespace files are versioned, so use `--revision` to inspect or restore the previous version.
