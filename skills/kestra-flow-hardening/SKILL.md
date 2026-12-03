@@ -198,7 +198,7 @@ On `apply 1,4,7` / `all`:
 - **File input** → edit the file in place. **Pasted YAML** → return the modified YAML. **Batch** → edit each file.
 - **Re-validate** every edit against the fetched schema (properties and types must exist).
 - The initial number-selection **is** informed consent (the report already stated each risk / caveat) — do not re-prompt per finding, but show the diff as you apply it.
-- Suggest `kestractl flow validate` (via `kestra-ops`) as an optional final gate; do not require a live instance.
+- Suggest `kestractl flows validate` (via `kestra-ops`) as an optional final gate; do not require a live instance.
 
 ## Shared rules (inherited from `kestra-flow`)
 

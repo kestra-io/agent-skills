@@ -9,7 +9,7 @@ Ask before changing a running instance. Check the exact config keys and task typ
 1. **Credentials**: no default or placeholder passwords left. Admin and database secrets live in a secret manager, a `chmod 600` env file or a Kubernetes Secret.
 2. **Network**: do not expose the management port (8081) or the database publicly. Put the UI behind a reverse proxy or ingress with TLS.
 3. **Auth**: basic auth or SSO on. EE: roles and a non-admin identity for day-to-day use.
-4. **Docker socket and dind**: remove the socket mount (Compose) or disable `dind` (Helm) when no flow runs Docker tasks.
+4. **Docker socket and dind**: remove the socket mount (Compose, keep `user: root`) or disable `dind` (Helm) when no flow runs Docker tasks.
 5. **Pinned versions**: no `latest` tag. Pin the image, JAR or chart version.
 6. **Resources**: set memory and CPU limits (Compose `deploy.resources`, Helm `common.resources`, JVM `-Xmx`).
 7. **Backups**: schedule database backups and storage versioning, and test one restore.

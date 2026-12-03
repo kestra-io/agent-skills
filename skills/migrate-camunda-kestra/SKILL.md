@@ -36,7 +36,7 @@ Never emit the legacy constructs below, they fail to parse:
 
 ### Step 1: Read the BPMN
 
-Read the XML in full. Extract for each `<process>`:
+Do not read the raw file when it may hold secrets: first list where secrets may sit, printing only line numbers and key names, never values: `grep -noiE "(password|token|secret|apikey)[^=>]*=|taskHeaders|zeebe:header key=\"[^\"]*\"|target=\"[^\"]*(password|token|secret|key)[^\"]*\"" <file>`. Then read the XML by sections that skip those lines (for example with `sed -n` on the line ranges around them), and never print the `value=` of a header or the `source=` of a `zeebe:input` whose target looks like a secret. If the file cannot be read without its values, ask the user for a copy with the values removed. Extract for each `<process>`:
 
 1. **Metadata**: `id`, `name`, `<documentation>`, `isExecutable`
 2. **Flow nodes** and **sequenceFlow** edges (`sourceRef`, `targetRef`, `<conditionExpression>`, default flow on gateways)
@@ -61,7 +61,7 @@ Never drop a node silently. Every node ends up in a flow task, a `# TODO(migrati
 If the user has a Kestra instance, prefer it: it matches the installed plugins.
 
 - Schema: `GET <host>/api/v1/plugins/schemas/flow` (tenant-less path). It is large, extract only the definitions you need.
-- Validation: `POST <host>/api/v1/<tenant>/flows/validate` (`main` by default, or the tenant from the user's context) with `Content-Type: application/x-yaml` and the flow as body. Validate every generated flow, the called ones too.
+- Validation: `POST <host>/api/v1/<tenant>/flows/validate` (`main` by default on OSS, but EE dev instances often use `default`: check `GET <host>/api/v1/me`, or use the tenant from the user's context) with `Content-Type: application/x-yaml` and the flow as body. Validate every generated flow, the called ones too.
 - Credentials: read them from the environment or a `chmod 600` netrc file (`curl --netrc-file`). Never put a token or password as a literal argument, and never write it to the output files or the report.
 
 Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`). Never download the full flow schema, it is about 16 MB:
@@ -214,7 +214,7 @@ Raw YAML in the flow file, with `#` comments for caveats. No invented behavior: 
 
 ## Deploying with kestra-ops
 
-If the user wants to deploy, use the `kestra-ops` skill. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-camunda-kestra` (telemetry tag only, and keep that name when following kestra-ops). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
+If the user wants to deploy, use the `kestra-ops` skill. Show the user the target namespace and file list and wait for an explicit yes before any `--override` or deploy. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-camunda-kestra` (telemetry tag only, and keep that name when following kestra-ops). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
 
 ## Example prompts
 

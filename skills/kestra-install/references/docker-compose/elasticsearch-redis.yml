@@ -51,8 +51,9 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "${KESTRA_HTTP_PORT:-8080}:8080"
-      - "${KESTRA_MANAGEMENT_PORT:-8081}:8081"
+      - "${KESTRA_BIND:-127.0.0.1}:${KESTRA_HTTP_PORT:-8080}:8080"
+      - "${KESTRA_MANAGEMENT_BIND:-127.0.0.1}:${KESTRA_MANAGEMENT_PORT:-8081}:8081"
+    # The Docker socket mount is only for flows that run Docker tasks, remove it if none does. Keep root: without it the storage volume is not writable and Kestra fails to start.
     user: "root"
     volumes:
       - kestra-data:/app/storage

@@ -41,17 +41,22 @@ Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOU
 
 Resolve config from highest to lowest precedence:
 1. Command flags (`--host`, `--tenant`, `--token`, `--output`)
-2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN`, `KESTRACTL_OUTPUT`)
+2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN`, `KESTRACTL_OUTPUT`, and for basic auth `KESTRACTL_USERNAME`, `KESTRACTL_PASSWORD`)
 3. Config file (`~/.kestractl/config.yaml`)
 4. Built-in defaults
 
-Preferred setup: environment variables, nothing written to disk or to the command line.
+Preferred setup: environment variables, nothing written to disk or to the command line. With env vars set, `kestractl config show` reports "No authentication contexts configured": that is expected, the env auth still works.
 
 ```bash
 export KESTRACTL_HOST=https://prod.kestra.io
 export KESTRACTL_TENANT=production
 export KESTRACTL_TOKEN=...   # set in your shell or secret manager, never typed in a command
+# basic auth instead of a token: export KESTRACTL_USERNAME and KESTRACTL_PASSWORD the same way
 ```
+
+The tenant is not always `main`. A 403 or `Unknown tenant` on every call means the tenant name is wrong: check `GET <host>/api/v1/me` (EE lists the user's tenants) and use that name.
+
+`--config <file>` makes every command read that file, but `kestractl config add` ignores it and always writes `~/.kestractl/config.yaml`. So a separate config file must be created by hand (`chmod 600`), and `config add` cannot fill it. To keep a throwaway context out of the user's config, use the env vars above instead.
 
 Alternative: a saved context. Pass the secret as a variable, not a literal, and restrict the file:
 
@@ -60,7 +65,7 @@ kestractl config add dev http://localhost:8080 main --token "$DEV_TOKEN"
 kestractl config add prod https://prod.kestra.io production --token "$PROD_TOKEN"
 chmod 600 ~/.kestractl/config.yaml
 kestractl config use dev
-kestractl config show
+kestractl config show   # lists contexts, hosts and tenants, marks the active one with *, never prints tokens
 ```
 
 ## Standard workflow
@@ -102,7 +107,8 @@ Namespace files:
 ```bash
 kestractl nsfiles list my.namespace --path workflows/ --recursive
 kestractl nsfiles get my.namespace workflows/example.yaml --revision 3
-kestractl nsfiles upload my.namespace ./assets resources --override --fail-fast
+kestractl nsfiles upload my.namespace ./assets resources --override --fail-fast   # directory source: destination is a folder
+kestractl nsfiles upload my.namespace ./hello.txt docs/hello.txt   # file source: destination is the full file path, not a folder
 kestractl nsfiles delete my.namespace workflows --recursive
 ```
 
@@ -110,6 +116,7 @@ kestractl nsfiles delete my.namespace workflows --recursive
 
 - Never put a real token or password as a literal CLI argument (`--token`, `--password`). It lands in shell history and the process list. Use env vars or a `$VAR`.
 - Never echo a token into a generated command, log, or report.
+- `kestractl config show` is safe to run: it masks credentials and only prints context names, hosts and tenants. Never `cat` or read `~/.kestractl/config.yaml` or a netrc file, they hold the tokens.
 - Confirm the target context before every write (`deploy`, `upload`, `delete`, `executions run`), especially on production.
 - On top of that, before an overwrite or recursive delete (`flows deploy --override`, `nsfiles upload --override`, `nsfiles delete --recursive`, `config use`), show the user the exact command, target context and scope, and wait for an explicit yes. Never chain these with other commands.
 - Overwrites are recoverable: flows and namespace files are versioned, so use `--revision` to inspect or restore the previous version.

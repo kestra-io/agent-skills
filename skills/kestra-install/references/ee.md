@@ -1,6 +1,6 @@
 # EE license and EE-only components
 
-Only when the edition is EE. Ask the user for the license values. Never print, log or commit them.
+Only when the edition is EE. Never ask the user to type or paste license values in the chat, and never read, print, log or commit them. Tell the user to put `KESTRA_EE_LICENSE_ID`, `KESTRA_EE_LICENSE_FINGERPRINT` and `KESTRA_EE_LICENSE_KEY` in `.env` (`chmod 600`) or a Kubernetes Secret themselves, then check only that the key exists, never its value. Compose: `grep -q '^KESTRA_EE_LICENSE_KEY=.' .env`. Standalone: the same check on `/etc/kestra/kestra.env`. Kubernetes: `kubectl -n kestra get secret <name> -o jsonpath='{.data}' | grep -o '"KESTRA_EE_LICENSE_KEY"'` (the exact key depends on how the Secret is built). The agent shell does not load `.env`, so do not test the shell variable.
 
 ## Per target
 
