@@ -45,7 +45,7 @@ Resolve config from highest to lowest precedence:
 3. Config file (`~/.kestractl/config.yaml`)
 4. Built-in defaults
 
-Preferred setup: environment variables, nothing written to disk or to the command line.
+Preferred setup: environment variables, nothing written to disk or to the command line. With env vars set, `kestractl config show` reports "No authentication contexts configured": that is expected, the env auth still works.
 
 ```bash
 export KESTRACTL_HOST=https://prod.kestra.io
@@ -107,7 +107,8 @@ Namespace files:
 ```bash
 kestractl nsfiles list my.namespace --path workflows/ --recursive
 kestractl nsfiles get my.namespace workflows/example.yaml --revision 3
-kestractl nsfiles upload my.namespace ./assets resources --override --fail-fast
+kestractl nsfiles upload my.namespace ./assets resources --override --fail-fast   # directory source: destination is a folder
+kestractl nsfiles upload my.namespace ./hello.txt docs/hello.txt   # file source: destination is the full file path, not a folder
 kestractl nsfiles delete my.namespace workflows --recursive
 ```
 
