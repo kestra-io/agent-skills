@@ -6,6 +6,7 @@ Rules for AI agents working in this repository.
 
 - Never mention MCP tool names (for example `task_schema` or `validate_flow`) in a `SKILL.md` or any other skill file. Describe the action instead ("fetch the schema of each type", "validate the whole flow"). Tool names change, and agents discover the tools themselves.
 - Mentioning the MCP server itself (its URL) is fine.
+- Never copy blocks of documentation an agent can discover on its own (a CLI reference, a README, kestra.io pages, plugin or task schemas). A copy drifts and bloats the context of every invocation. Point to the source instead: the tool's own `--help`, the public docs, or the docs MCP server. Keep in a skill only what agents get wrong or cannot find: decision rules, guardrails, ordering, and traps the docs do not state.
 
 ## Security
 
@@ -18,7 +19,7 @@ Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 
 ## Pull requests
 
-- The agent that opens a PR for a new issue must run a QA before asking for review, and post the report as a PR comment.
+- QA is automatic. Right after `gh pr create`, in the same session and without waiting to be asked, the agent that opened the PR runs the QA below for every impacted skill and posts the report as a PR comment. Impacted skills are the `skills/<name>/` folders the PR changes (plus any skill that delegates to them). Do not report the PR as done, and do not request review, until that comment exists. If a QA step cannot run, post the report anyway with the step marked "not tested" and the reason.
 - Test the PR on every compatible harness (Claude Code, Cursor, Codex, and any other tool the repo supports), each from a real install of the branch, not only from a local `--plugin-dir` or `--mcp-config` shortcut.
 - A skill that generates flows, uses the instance schema, or calls `kestractl` is QA'd against a running Kestra. "No schema source" or "MCP not reachable" is not an acceptable QA result: start an instance and rerun. Skills that never touch a Kestra (pure guidance) may skip it, say so in the report.
 - Start it with [plugin-devtools](https://github.com/kestra-io/plugin-devtools) (`~/dev/plugin-devtools`): `kestra-core-run --docker` (OSS, fastest) or `kestra-core-run`. Stop it with `kestra-core-run stop`.
