@@ -36,7 +36,7 @@ Never emit the legacy constructs below, they fail to parse:
 
 ### Step 1: Read the BPMN
 
-Read the XML in full. Extract for each `<process>`:
+Do not read the raw file when it may hold secrets: first run `grep -nE "taskHeaders|zeebe:header|password|token|secret|apiKey" <file>` to list the lines that need care, and treat their values as redacted (use only the key names). Then read the XML in full. Extract for each `<process>`:
 
 1. **Metadata**: `id`, `name`, `<documentation>`, `isExecutable`
 2. **Flow nodes** and **sequenceFlow** edges (`sourceRef`, `targetRef`, `<conditionExpression>`, default flow on gateways)
@@ -214,7 +214,7 @@ Raw YAML in the flow file, with `#` comments for caveats. No invented behavior: 
 
 ## Deploying with kestra-ops
 
-If the user wants to deploy, use the `kestra-ops` skill. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-camunda-kestra` (telemetry tag only, and keep that name when following kestra-ops). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
+If the user wants to deploy, use the `kestra-ops` skill. Show the user the target namespace and file list and wait for an explicit yes before any `--override` or deploy. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-camunda-kestra` (telemetry tag only, and keep that name when following kestra-ops). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
 
 ## Example prompts
 

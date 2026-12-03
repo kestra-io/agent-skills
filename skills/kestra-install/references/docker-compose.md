@@ -41,6 +41,7 @@ Tested on Kestra 2.0.x and 1.3.x (`jdbc-postgres`). Set `KESTRA_VERSION` to the 
 
 - Compose reads `.env`, but a variable already exported in your shell wins over it. If a change in `.env` (for example `KESTRA_VERSION`) seems ignored, check `env | grep KESTRA`.
 - Host ports 8080 and 8081 are set with `KESTRA_HTTP_PORT` and `KESTRA_MANAGEMENT_PORT` in `.env`. Check they are free first (`ss -ltn`).
+- The UI port binds to `127.0.0.1` by default. Set `KESTRA_BIND=0.0.0.0` in `.env` only when the host sits behind a firewall or reverse proxy, and never on a shared network.
 - The Docker socket mount lets Docker-based tasks run. It gives the container control of the host Docker. Drop it if no flow uses Docker tasks.
 - Dedicated workers: run extra containers with `command: server worker` on the same config. Remote workers over gRPC are EE.
 - Storage defaults to a local volume. For S3, GCS or Azure use the backend config generator (`backend-config.md`).

@@ -53,6 +53,8 @@ To upgrade an existing install, follow `references/upgrade.md`. It only applies 
 
 - Never write a real password, token or license as a literal in a generated file or command. Use `.env` files (`chmod 600`), Kubernetes Secrets, or environment variables.
 - Confirm before any action that deletes data (volumes, databases, namespaces).
+- Confirm before any action that changes a running service: a systemd unit, `docker compose up`, `helm install` or `helm upgrade`, or a version upgrade. Show the exact command and the target host, and wait for an explicit yes. Upgrades from 1.3 to 2.0 cannot be undone without a backup: require a verified backup first.
+- Docker socket and root are opt-in. The Compose recipes mount `/var/run/docker.sock` and run as root only so Docker tasks work. Before using one, ask whether any flow runs Docker tasks. If not, remove the mount and keep `dind` disabled. Never bind Kestra, Elasticsearch or Kafka ports to `0.0.0.0` on a shared network.
 - Do not install on a production host without the user confirming the host.
 - Report what was not verified.
 
