@@ -41,7 +41,7 @@ Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOU
 
 Resolve config from highest to lowest precedence:
 1. Command flags (`--host`, `--tenant`, `--token`, `--output`)
-2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN`, `KESTRACTL_OUTPUT`)
+2. Environment variables (`KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN`, `KESTRACTL_OUTPUT`, and for basic auth `KESTRACTL_USERNAME`, `KESTRACTL_PASSWORD`)
 3. Config file (`~/.kestractl/config.yaml`)
 4. Built-in defaults
 
@@ -51,7 +51,12 @@ Preferred setup: environment variables, nothing written to disk or to the comman
 export KESTRACTL_HOST=https://prod.kestra.io
 export KESTRACTL_TENANT=production
 export KESTRACTL_TOKEN=...   # set in your shell or secret manager, never typed in a command
+# basic auth instead of a token: export KESTRACTL_USERNAME and KESTRACTL_PASSWORD the same way
 ```
+
+The tenant is not always `main`. A 403 or `Unknown tenant` on every call means the tenant name is wrong: check `GET <host>/api/v1/me` (EE lists the user's tenants) and use that name.
+
+`kestractl config add` always writes `~/.kestractl/config.yaml`, even with `--config <file>`. To keep a throwaway context out of the user's config, use the env vars above instead.
 
 Alternative: a saved context. Pass the secret as a variable, not a literal, and restrict the file:
 
