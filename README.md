@@ -12,8 +12,7 @@ Every skill is a folder with a `SKILL.md` file in the open [Agent Skills](https:
 | [`kestra-flow-hardening`](skills/kestra-flow-hardening/SKILL.md) | Audit flows and add retries, timeouts, concurrency, SLAs, idempotency guards |
 | [`kestra-ops`](skills/kestra-ops/SKILL.md) | Deploy flows, run executions, manage namespaces and files with `kestractl` |
 | [`kestra-install`](skills/kestra-install/SKILL.md) | Provision a Kestra server on a host, Docker Compose or Kubernetes, then hand off to `kestra-ops` |
-| [`kestra-upgrade`](skills/kestra-upgrade/SKILL.md) | Plan a Kestra or plugin upgrade path: breaking changes per version, plugin compatibility, ranked plan |
-| [`migrate-kestra-2`](skills/migrate-kestra-2/SKILL.md) | Upgrade an instance and its flows from Kestra 1.3 to 2.0 |
+| [`kestra-upgrade`](skills/kestra-upgrade/SKILL.md) | Plan a Kestra or plugin upgrade, then carry it out on your go: flow migration, server upgrade, plugin bumps. Covers Kestra 1.3 to 2.0 |
 | [`migrate-airflow-kestra`](skills/migrate-airflow-kestra/SKILL.md) | Convert an Airflow DAG into a Kestra flow |
 | [`migrate-camunda-kestra`](skills/migrate-camunda-kestra/SKILL.md) | Convert a Camunda 8 BPMN process into a Kestra flow |
 
@@ -74,9 +73,9 @@ The repo root is also an [Agent Plugins](https://agent-plugins.org) package: `pl
 
 | Skill | ChatGPT |
 |---|---|
-| `kestra-flow`, `kestra-flow-hardening`, `kestra-upgrade`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | Yes, needs web access |
-| `migrate-kestra-2` | Guidance only (no shell) |
+| `kestra-flow`, `kestra-flow-hardening`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | Yes, needs web access |
 | `kestra-ops`, `kestra-install` | No, need a shell (`kestractl`, Docker, kubectl, helm) |
+| `kestra-upgrade` | Plan only (no shell). Execution needs a shell |
 
 ### Cursor
 
@@ -142,10 +141,10 @@ Opt out of the `kestractl` tag and the hook with `KESTRACTL_TELEMETRY_DISABLED=t
 
 | Skill | Needs |
 |---|---|
-| `kestra-flow`, `kestra-flow-hardening`, `kestra-upgrade`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | The Kestra docs MCP server (`https://api.kestra.io/v1/mcp`, declared in `.mcp.json`, `mcp.json` and `.cursor-plugin/mcp.json`). Skills-only installs (`npx skills add`, Claude.ai zip, manual copy) do not get it: add that server to your tool yourself. No Kestra instance needed. |
+| `kestra-flow`, `kestra-flow-hardening`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | The Kestra docs MCP server (`https://api.kestra.io/v1/mcp`, declared in `.mcp.json`, `mcp.json` and `.cursor-plugin/mcp.json`). Skills-only installs (`npx skills add`, Claude.ai zip, manual copy) do not get it: add that server to your tool yourself. No Kestra instance needed. |
 | `kestra-ops` | [`kestractl`](https://kestra.io/docs), network access to your Kestra API, a tenant and token |
 | `kestra-install` | A shell on the target, plus Docker, `kubectl` and `helm`, or Java 21+, depending on the target. `kestractl` for plugins, health smoke test and bootstrap |
-| `migrate-kestra-2` | Access to your instance; uses `kestra-migrate` and `kestractl` when available |
+| `kestra-upgrade` | The Kestra docs MCP server (same as above). To execute: access to your instance, `kestra-migrate` and `kestractl` when available, Docker or Helm for the server step |
 
 ## Usage
 
@@ -217,23 +216,14 @@ Provision and configure a self-hosted Kestra server.
 
 ### kestra-upgrade
 
-Plan a Kestra server or plugin upgrade without changing anything.
+Plan a Kestra server or plugin upgrade, then carry it out only if you accept the plan.
 
 - Plugin release history with the Kestra version each release targets
 - Migration guides of every version crossed, filtered to your edition and setup
 - Severity-ranked plan, breaking changes first, with an order of operations
-- Hands off to `migrate-kestra-2` for the 1.3 to 2.0 execution
-
-### migrate-kestra-2
-
-Guide a full Kestra 1.3 → 2.0 migration.
-
-- Pre-flight audit with a readiness report and complexity rating
-- Verified-backup guardrail before the irreversible upgrade
-- CLI-first flow migration tracked in a `migration-ledger.md`
-- Guided rewrites: `ForEach`/`ForEachItem` → `Loop`, trigger `conditions` → `when`/`dependsOn`, `pluginDefaults` → Policies, removed types
-- Server upgrade steps for Docker Compose and Kubernetes/Helm
-- Uses `kestra-ops` and `kestra-flow` when they are installed too
+- On `apply`: CLI-first flow migration tracked in a `migration-ledger.md`, guided rewrites (`ForEach`/`ForEachItem` → `Loop`, trigger `conditions` → `when`/`dependsOn`, `pluginDefaults` → Policies, removed types)
+- Server upgrade steps for Docker Compose and Kubernetes/Helm, with a verified-backup guardrail before the irreversible 2.0 step
+- Uses `kestra-ops`, `kestra-flow` and `kestra-install` when they are installed too
 
 ### migrate-airflow-kestra
 

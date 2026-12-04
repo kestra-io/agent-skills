@@ -10,7 +10,7 @@
     {
       "name": "kestra",
       "source": "./",
-      "description": "Kestra skills: kestra-flow, kestra-flow-hardening, kestra-ops, kestra-install, kestra-upgrade, migrate-kestra-2, migrate-airflow-kestra, migrate-camunda-kestra."
+      "description": "Kestra skills: kestra-flow, kestra-flow-hardening, kestra-ops, kestra-install, kestra-upgrade, migrate-airflow-kestra, migrate-camunda-kestra."
     }
   ]
 }
