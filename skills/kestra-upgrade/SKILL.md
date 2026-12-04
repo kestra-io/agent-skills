@@ -30,10 +30,19 @@ The authoritative source for 2.0 is the migration guide at `https://kestra.io/do
 
 Ask once for what is missing:
 
-- **Current Kestra version** and **edition** (OSS or EE). Detect it from the instance when the user gives access, otherwise ask.
+- **Current Kestra version** and **edition** (OSS or EE). Read them from the instance when the user gives access (see Reading the instance), otherwise ask.
 - **Target Kestra version.** Default to the latest stable release. Never guess a tag, take it from the docs.
-- **Installed plugins and versions.** In order: the instance, a plugin list the user pastes, or a scan of the `type:` values in a flows directory (map each type to its plugin group). Without any of these, plan the server only and say so.
+- **Installed plugins and versions.** In order: the instance (see Reading the instance), a plugin list the user pastes, or a scan of the `type:` values in a flows directory (map each type to its plugin group). Without any of these, plan the server only and say so.
 - **Scope**: server, plugins, flows, or all. Default to all.
+
+### Reading the instance
+
+Two read-only, tenant-less calls, both authenticated with the user's `kestractl` context through `kestra-ops` or with credentials from a `chmod 600` netrc file (`curl --netrc-file`), never a literal token in a command:
+
+- `GET <host>/api/v1/configs`: `version` and `edition`.
+- `GET <host>/api/v1/plugins`: one entry per plugin with its `group` and `version`. A `null` version means bundled with the server, so it follows the server version.
+
+Any `kestractl` call carries the prefix `KESTRACTL_SKILL_SOURCE=kestra-upgrade`. One instance per run.
 
 ## Step 0: Route
 
@@ -48,20 +57,22 @@ Name the route to the user and get a yes before starting.
 
 ## Phase 1: Plan (read only)
 
-Use the tools of the Kestra docs MCP server for every step below. The server is named `kestra-docs` and its tools carry that name in their identifier, possibly under a plugin prefix and possibly deferred. Search your tool list for `kestra-docs` before concluding they are missing. Ignore connectors with a similar display name, they are a different server. If the server is really unreachable, say so and stop. Do not substitute web pages, a web fetch or memory.
+Use the tools of the Kestra docs MCP server for every step below. The server is the one at `https://api.kestra.io/v1/mcp`. Users who installed the skill alone register it under a name of their choice, and its tools may sit under a plugin prefix or be deferred, so find it by that URL and by the docs, plugin and migration tools it exposes, not by name. If no such server is registered or it is unreachable, say so and stop. Do not substitute web pages, a web fetch or memory.
 
 ### Step 1: Snapshot the current state
 
-Fetch the installed plugin versions from the docs server. That list is the **latest released** set, not what the user runs, so use it only as the target reference. The user's own versions come from the inputs above. Record both sides in one table: plugin, current, latest, gap.
+The user's own plugin versions come from the inputs above. The docs server's installed-versions list is the **latest released** set, not what the user runs, so it is only a hint at what is newest.
+
+The **target plugin version** is the highest release whose Kestra version is at or below the target server. Use the latest release only when the target server is the latest. Record both sides in one table: plugin, current, target, gap.
 
 For a 1.3 to 2.0 move, also run the pre-flight audit: ask access first (instance URL, auth method, tenant), confirm the probe plan, detect what a machine can know, interview the user on the rest, and write a readiness report with a complexity tier. Full procedure, interview script and report template: [references/audit.md](references/audit.md). One instance per run, for fleets start with staging.
 
 ### Step 2: Walk the plugin history
 
-For each plugin the user runs, fetch its release history by repository name (for example `plugin-jdbc`, one repo can ship several plugin groups). Each release carries the Kestra version it was built for.
+For each plugin the user runs, fetch its release history by repository name (for example `plugin-jdbc`, one repo can ship several plugin groups). Each release carries the Kestra version it was built for. The history returns at most the 20 latest releases, and an active plugin can ship several in a month, so for an older target the right release may fall outside the window. Say "not found in the last 20 releases" then, never guess.
 
-- List the releases between the current and the target plugin version.
-- Flag a **compatibility gap** when a release targets a Kestra version above the user's target server, or when the user's current plugin predates the target server by a major.
+- Pick the target plugin version as defined in Step 1 and list the releases between the current one and it.
+- Flag a **compatibility gap** when the user's current plugin release was built for a Kestra major below the target server's major (compare the Kestra version in its release history, not the plugin's own version number, the two numberings are unrelated), or when the target release needs a Kestra version above the target server.
 - A **major plugin bump** is a breaking change until the migration docs or release notes prove otherwise.
 - Plugins with no history found: say "not checked", never "compatible".
 
