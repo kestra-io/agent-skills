@@ -28,7 +28,7 @@ Ask once for what is missing:
 
 ## Workflow
 
-Use the tools of the Kestra docs MCP server for every step below: they may be listed under a plugin prefix or deferred, so search your tool list for them before concluding they are missing. If the server is really unreachable, say so and stop. Do not substitute web pages, a web fetch or memory.
+Use the tools of the Kestra docs MCP server for every step below: the server is named `kestra-docs` and its tools carry that name in their identifier, possibly under a plugin prefix and possibly deferred. Search your tool list for `kestra-docs` before concluding they are missing. Ignore connectors with a similar display name, they are a different server. If the server is really unreachable, say so and stop. Do not substitute web pages, a web fetch or memory.
 
 ### Step 1: Snapshot the current state
 
