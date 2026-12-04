@@ -43,7 +43,7 @@ Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` o
 
 ## kestractl (export / validate / deploy)
 
-Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-kestra-2`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
+Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=kestra-upgrade`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
 kestractl version                                                            # (`--version` is not a flag)
