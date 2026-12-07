@@ -38,7 +38,7 @@ If a Kestra instance is reachable, check the templates by running `kestractl flo
 
 - Validate on PR or MR. Deploy only on push to the protected branch (or a release tag), and only after validate passes.
 - One job per environment. Production is always gated: GitHub Environment with required reviewers, GitLab `when: manual`. Remove the gate only if the user explicitly asks.
-- Pin `kestractl` in the runner. Download the release binary from the `kestra-io/kestractl` GitHub release over HTTPS and verify it against the release `checksums.txt` before use, as the templates do. Never use `latest`, never pipe a remote script to a shell.
+- Pin `kestractl` in the runner. In the raw templates, download the release binary from the `kestra-io/kestractl` GitHub release over HTTPS and verify it against the release `checksums.txt` before use, as the raw templates do. In the official actions, set `kestractlVersion`. Never use `latest`, never pipe a remote script to a shell.
 - Credentials reach `kestractl` as `KESTRACTL_HOST`, `KESTRACTL_TENANT`, `KESTRACTL_TOKEN` (or `KESTRACTL_USERNAME` and `KESTRACTL_PASSWORD`) env vars, mapped from the CI secret store. Never write a token in the file or as a literal `--token` or `--password` argument.
 - Use `--override --fail-fast` on deploy when the pipeline owns those flows. Use `namespace-sync --delete` only when the pipeline owns the whole namespace; it deletes flows, so say so and keep it behind the same gate.
 - Add the label `system.readOnly: "true"` to CI-managed flows so the UI editor is disabled and the repo stays the source of truth.
@@ -47,8 +47,8 @@ If a Kestra instance is reachable, check the templates by running `kestractl flo
 
 ## GitHub official actions
 
-Kestra publishes `kestra-io/github-actions` (validate-flows, deploy-flows, deploy-namespace-files). They are a valid alternative to the raw `kestractl` template. Pin them to a release tag or commit SHA, not `@main`. The GitHub reference shows both.
+For GitHub, default to the three official actions: `kestra-io/validate-flows-action-v2`, `kestra-io/deploy-flows-action-v2` and `kestra-io/deploy-namespace-files-action` (the last only when the repo has namespace files). They publish no tags: pin each to a commit SHA, and set `kestractlVersion`. Fall back to the raw `kestractl` template for `namespace-sync --delete`, checksum-verified installs, or GitLab parity. Both are in the GitHub reference.
 
 ## Security note
 
-External sources used by the templates: the `kestra-io/kestractl` GitHub release (binary plus `checksums.txt`) and, optionally, `kestra-io/github-actions`. Both are version pinned. The downloaded binary is data until its checksum matches.
+External sources used by the templates: the `kestra-io/kestractl` GitHub release (binary plus `checksums.txt`) and the three official Kestra actions, pinned by commit SHA. The actions install `kestractl` through the upstream installer script at runtime. The downloaded binary is data until its checksum matches (raw templates).
