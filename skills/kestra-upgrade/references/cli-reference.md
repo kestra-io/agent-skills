@@ -76,7 +76,7 @@ kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 | "must not be null" | `secret()`/variable unresolvable at validation time | usually ignorable — confirm with the user and record in the ledger |
 | "reserved keyword" | flow ID clash (`pause`, `resume`, …) | kestra-migrate already appends `-flow`; check for collisions |
 
-## kestractl (executions — Phase 4)
+## kestractl (executions, 2d. Verify)
 
 ```bash
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON

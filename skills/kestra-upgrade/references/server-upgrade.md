@@ -23,7 +23,7 @@ Provision a **fresh 2.0 instance against a fresh, empty database** (compose stac
 
 - The one-way door **does not open** on this path — rollback is simply "keep using v1". A backup is still recommended for the cutover moment itself, not as the only way back.
 - Steps 3–5 of the in-place sequence apply to the *new* database only; step 4 (stop-the-world) is skipped entirely.
-- Cutover = deploy the migrated flows to 2.0 (Phase 2 steps 6–7), verify (Phase 4), switch triggers/traffic/DNS, then decommission v1 — keeping it stopped-but-restorable until cutover is declared done.
+- Cutover = deploy the migrated flows to 2.0 (2a steps 6-7), verify (2d), switch triggers/traffic/DNS, then decommission v1 — keeping it stopped-but-restorable until cutover is declared done.
 
 Secrets, KV stores, namespace files, and execution history do **not** move with the flows — inventory them during the audit and port them before cutover.
 

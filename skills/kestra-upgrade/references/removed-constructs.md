@@ -31,7 +31,7 @@ For each, present the alternative with its doc link; implement on confirmation o
 
 Guide pages live under `https://kestra.io/docs/migration-guide/v2.0.0/`.
 
-## Smoke-test checklist (append to the ledger for Phase 4)
+## Smoke-test checklist (append to the ledger for 2d. Verify)
 
 Silent behavior changes that parse fine and only show up at runtime:
 
