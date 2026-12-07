@@ -43,7 +43,7 @@ Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` o
 
 ## kestractl (export / validate / deploy)
 
-Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-kestra-2`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
+Prefer the **kestra-ops** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=kestra-upgrade`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
 kestractl version                                                            # (`--version` is not a flag)
@@ -76,7 +76,7 @@ kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 | "must not be null" | `secret()`/variable unresolvable at validation time | usually ignorable — confirm with the user and record in the ledger |
 | "reserved keyword" | flow ID clash (`pause`, `resume`, …) | kestra-migrate already appends `-flow`; check for collisions |
 
-## kestractl (executions — Phase 4)
+## kestractl (executions, 2d. Verify)
 
 ```bash
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON
