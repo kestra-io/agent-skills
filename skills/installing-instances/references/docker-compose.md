@@ -35,7 +35,7 @@ Tested on Kestra 2.0.x and 1.3.x (`jdbc-postgres`). Set `KESTRA_VERSION` to the 
 2. Fill `.env`. Pin `KESTRA_VERSION` to a real tag, which has a `v` prefix on 2.0 (for example `v2.0.14`, check the registry). Generate service passwords with `openssl rand -hex 24` (URI-safe: Redis passwords go into a URI, and `/` or `+` from base64 break it). The OSS basic-auth admin password needs an uppercase letter, a lowercase letter and a digit, and hex has no uppercase: use `"$(openssl rand -hex 16)A"` for it, or the server answers 401 to the right credentials with no log line. Never paste a secret into the compose file.
 3. Validate: `docker compose config -q`
 4. Start: `docker compose up -d`
-5. Verify with the health checks (`health.md`), then hand off to `kestra-ops`.
+5. Verify with the health checks (`health.md`), then hand off to `operating-instances`.
 
 ## Notes
 

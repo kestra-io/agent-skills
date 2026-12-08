@@ -1,6 +1,6 @@
 ---
-name: kestra-flow-hardening
-description: Audit one or more existing Kestra flows and add production-hardening controls — retries, timeouts, concurrency limits, error/finally/afterExecution handlers, SLAs, checks, and idempotency guards. Produces a severity-ranked findings report, then applies confirmed edits. Use when users ask to harden, audit, review, or make a flow more production-ready, resilient, or idempotent — not for authoring new flows (use kestra-flow).
+name: hardening-flows
+description: Audit one or more existing Kestra flows and add production-hardening controls — retries, timeouts, concurrency limits, error/finally/afterExecution handlers, SLAs, checks, and idempotency guards. Produces a severity-ranked findings report, then applies confirmed edits. Use when users ask to harden, audit, review, or make a flow more production-ready, resilient, or idempotent — not for authoring new flows (use authoring-flows).
 compatibility: Requires the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json), or a Kestra instance's own schema. No Kestra instance required.
 ---
 
@@ -13,11 +13,11 @@ This is the **auditing** counterpart to the sibling skills:
 
 | Skill | Owns |
 |-------|------|
-| `kestra-flow` | **Authoring** — create / modify / debug flow YAML from intent |
-| **`kestra-flow-hardening`** | **Auditing** — find gaps, recommend + apply guardrails |
-| `kestra-ops` | **Operating** — validate / deploy / run via `kestractl` |
+| `authoring-flows` | **Authoring** — create / modify / debug flow YAML from intent |
+| **`hardening-flows`** | **Auditing** — find gaps, recommend + apply guardrails |
+| `operating-instances` | **Operating** — validate / deploy / run via `kestractl` |
 
-Hand off to `kestra-flow` for "build a new flow" and to `kestra-ops` for "validate / deploy this".
+Hand off to `authoring-flows` for "build a new flow" and to `operating-instances` for "validate / deploy this".
 
 ## When to use
 
@@ -27,14 +27,14 @@ Trigger on requests to **harden, audit, review, or make production-ready / resil
 - "Add retries, timeouts, and error handling to this flow."
 - "Review this namespace's flows for resilience gaps."
 
-Do **not** use this skill to author a brand-new flow from a description — that is `kestra-flow`.
+Do **not** use this skill to author a brand-new flow from a description — that is `authoring-flows`.
 
 ## Required inputs
 
 - One or more flows, in priority order:
   1. Inline YAML pasted into the chat
   2. File path(s), glob, or directory (e.g. `./flows/`, `./flows/*.yml`)
-  3. Live instance — flows fetched via `kestra-ops` / `kestractl` (the user pairs the skills; this skill does not require a running instance)
+  3. Live instance — flows fetched via `operating-instances` / `kestractl` (the user pairs the skills; this skill does not require a running instance)
   4. A namespace / directory batch
 - **Kestra version and edition (OSS / EE).** Ask once if unknown; default to **latest OSS**. Used to gate version-/edition-specific recommendations.
 
@@ -42,7 +42,7 @@ Do **not** use this skill to author a brand-new flow from a description — that
 
 ### Step 1 — Load the schema (authoritative)
 
-If the user has a Kestra instance, prefer its own schema (`GET <host>/api/v1/plugins/schemas/flow`, tenant-less path, credentials from a `chmod 600` netrc file or env var, never a literal argument). It is the full schema (about 16 MB): save it to a private temp file and extract only the needed definitions with a small script (see the `migrate-airflow-kestra` skill, Step 2). Never load it whole into context. Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`) and fetch one type at a time.
+If the user has a Kestra instance, prefer its own schema (`GET <host>/api/v1/plugins/schemas/flow`, tenant-less path, credentials from a `chmod 600` netrc file or env var, never a literal argument). It is the full schema (about 16 MB): save it to a private temp file and extract only the needed definitions with a small script (see the `migrating-from-airflow` skill, Step 2). Never load it whole into context. Otherwise use the Kestra docs MCP server (`https://api.kestra.io/v1/mcp`) and fetch one type at a time.
 
 Look up every type and property the audit touches, not only the ones already in the flow:
 - every task and trigger type found in the flow;
@@ -108,7 +108,7 @@ Evaluate each relevant dimension. For exact, copy-pasteable YAML per construct a
 - Subflow extraction when a flow exceeds ~100 tasks or bloats the execution context.
 - `store: true` / `stores` for large outputs instead of carrying data in the execution context.
 - Descriptions, labels, naming conventions.
-- No hardcoded secrets / credentials (reuse `kestra-flow`'s rule — see Shared rules below).
+- No hardcoded secrets / credentials (reuse `authoring-flows`'s rule — see Shared rules below).
 
 **Platform-fit & maintainability (advisory — not hardening, never a blocker)**
 These are recommendations, not risks. They never carry a severity and never block; they
@@ -198,11 +198,11 @@ On `apply 1,4,7` / `all`:
 - **File input** → edit the file in place. **Pasted YAML** → return the modified YAML. **Batch** → edit each file.
 - **Re-validate** every edit against the fetched schema (properties and types must exist).
 - The initial number-selection **is** informed consent (the report already stated each risk / caveat) — do not re-prompt per finding, but show the diff as you apply it.
-- Suggest `kestractl flows validate` (via `kestra-ops`) as an optional final gate; do not require a live instance.
+- Suggest `kestractl flows validate` (via `operating-instances`) as an optional final gate; do not require a live instance.
 
-## Shared rules (inherited from `kestra-flow`)
+## Shared rules (inherited from `authoring-flows`)
 
-Do not restate — reuse the `kestra-flow` skill's rules so they don't drift:
+Do not restate — reuse the `authoring-flows` skill's rules so they don't drift:
 - Schema compliance — only schema-defined task types and properties.
 - No hardcoded secrets / credentials — use `inputs` of type `SECRET` or `{{ secret('...') }}`.
 - Quoting — prefer double quotes; single quotes inside when needed.

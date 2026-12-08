@@ -1,5 +1,5 @@
 ---
-name: kestra-cicd
+name: setting-up-cicd
 description: Scaffold a GitOps CI/CD pipeline that validates Kestra flows on pull or merge requests and deploys them on merge, wrapping kestractl. Supports GitHub Actions, GitLab CI and Jenkins, per-environment namespaces, and a manual approval gate for production. Use when the user asks to set up CI/CD, GitOps, or an automated validate and deploy pipeline for Kestra flows.
 argument-hint: "[github|gitlab|jenkins] [flows-dir]"
 compatibility: Generates pipeline files only. Needs no Kestra instance to generate; the generated pipeline needs network access to the Kestra API from the CI runner.
@@ -9,7 +9,7 @@ compatibility: Generates pipeline files only. Needs no Kestra instance to genera
 
 Generate a pipeline that runs `kestractl flows validate` on every pull or merge request and `kestractl flows deploy` on merge to a protected branch. It writes pipeline files. It does not deploy anything itself.
 
-For interactive `kestractl` work (install, contexts, commands, failure handling), use the `kestra-ops` skill. Do not copy its command reference here. For flag details run `kestractl flows deploy --help`.
+For interactive `kestractl` work (install, contexts, commands, failure handling), use the `operating-instances` skill. Do not copy its command reference here. For flag details run `kestractl flows deploy --help`.
 
 ## Required inputs
 
@@ -33,7 +33,7 @@ Ask once for what is missing, state defaults for the rest:
 4. Write `.github/workflows/kestra-cicd.yml`, `.gitlab-ci.yml` or `Jenkinsfile` plus `Jenkinsfile.deploy`.
 5. Tell the user which secrets and variables to create, what each job does, and how the production gate works. State what you did not test.
 
-If a Kestra instance is reachable, check the templates by running `kestractl flows validate` on the flows directory through `kestra-ops`.
+If a Kestra instance is reachable, check the templates by running `kestractl flows validate` on the flows directory through `operating-instances`.
 
 ## Design rules
 

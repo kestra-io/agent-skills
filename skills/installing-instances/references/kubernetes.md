@@ -36,7 +36,7 @@ Set through `deployments.<role>.enabled`:
    ```bash
    helm install kestra kestra/kestra -n kestra -f values.yaml
    ```
-6. Verify with `health.md` (`kubectl rollout status`, probes), then hand off to `kestra-ops`.
+6. Verify with `health.md` (`kubectl rollout status`, probes), then hand off to `operating-instances`.
 
 ## Notes
 

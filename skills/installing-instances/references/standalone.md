@@ -35,7 +35,7 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 21+ and a run
    sudo systemctl enable --now kestra
    journalctl -u kestra -f
    ```
-8. Run the health checks again, then hand off to `kestra-ops`.
+8. Run the health checks again, then hand off to `operating-instances`.
 
 ## Notes
 

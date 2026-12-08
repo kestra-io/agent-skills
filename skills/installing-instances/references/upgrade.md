@@ -1,8 +1,8 @@
 # In-place upgrade (mechanics only)
 
-Apply a version bump to an instance this skill (or the user) already provisioned. Deciding the target version and finding breaking changes is not this skill's job: ask the user for the target version and, if they need that analysis, point to the `kestra-upgrade` skill, or to the release notes. For 1.3 to 2.0 use `kestra-upgrade`.
+Apply a version bump to an instance this skill (or the user) already provisioned. Deciding the target version and finding breaking changes is not this skill's job: ask the user for the target version and, if they need that analysis, point to the `upgrading-instances` skill, or to the release notes. For 1.3 to 2.0 use `upgrading-instances`.
 
-Before anything: confirm the target version and take a backup of the database and the storage. Do not continue without one. Upgrading from 1.3 to 2.0 drops the JDBC queue tables on startup and cannot be undone without a backup: use `kestra-upgrade` for that jump.
+Before anything: confirm the target version and take a backup of the database and the storage. Do not continue without one. Upgrading from 1.3 to 2.0 drops the JDBC queue tables on startup and cannot be undone without a backup: use `upgrading-instances` for that jump.
 
 ## Steps per target
 
