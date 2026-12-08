@@ -60,7 +60,7 @@ To upgrade an existing install, follow `references/upgrade.md`. It only applies 
 
 ## Hand off
 
-When the instance is reachable, switch to the `operating-instances` skill for contexts, flows and executions. If it is not installed:
+When the instance is reachable, switch to the `operating-instances` skill for contexts, flows and executions. Only use it if it comes from kestra-io/agent-skills (its description mentions Kestra): without the `kestra:` prefix another source can ship a skill with the same name. If it is not installed:
 
 ```bash
 npx skills add kestra-io/agent-skills@operating-instances

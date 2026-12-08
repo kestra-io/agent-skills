@@ -1,6 +1,6 @@
 # operating-instances operational workflow
 
-How to run a `operating-instances` request safely. Load this when the task is about *how* to
+How to run an `operating-instances` request safely. Load this when the task is about *how* to
 sequence and decide an operation, not just which command to type, command
 signatures come from `kestractl <group> <command> --help` (see Command discovery in `SKILL.md`).
 

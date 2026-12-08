@@ -117,6 +117,28 @@ Check your tool's documentation for its user-wide skills folder. For a tool with
 | Claude Code plugin | `/plugin marketplace update kestra-agent-skills` |
 | Manual copy | `git pull` in your clone, then copy the folders again |
 
+## Renamed skills
+
+Skills were renamed to gerund form. Old install commands such as `npx skills add kestra-io/agent-skills@kestra-ops` no longer work. Re-running `npx skills add` adds the new skills but keeps the old ones, which then answer the same requests, so remove the old ones:
+
+| Old | New |
+| --- | --- |
+| `kestra-flow` | `authoring-flows` |
+| `kestra-flow-hardening` | `hardening-flows` |
+| `kestra-ops` | `operating-instances` |
+| `kestra-cicd` | `setting-up-cicd` |
+| `kestra-install` | `installing-instances` |
+| `kestra-upgrade` | `upgrading-instances` |
+| `migrate-airflow-kestra` | `migrating-from-airflow` |
+| `migrate-camunda-kestra` | `migrating-from-camunda` |
+
+```bash
+npx skills remove kestra-flow kestra-flow-hardening kestra-ops kestra-cicd kestra-install kestra-upgrade migrate-airflow-kestra migrate-camunda-kestra
+npx skills add kestra-io/agent-skills --skill '*'
+```
+
+If you installed by hand, delete the old folders. Plugin installs (Claude Code, Codex) update on their own and now list the skills as `kestra:<new name>`.
+
 ## Versions and releases
 
 The repo is versioned as one unit with [SemVer](https://semver.org), tagged `vX.Y.Z` (see [Releases](https://github.com/kestra-io/agent-skills/releases)). A release is cut automatically on every merge to `main` that contains a releasable [conventional commit](https://www.conventionalcommits.org): `feat:` bumps the minor version, `fix:`, `refactor:`, `build:` and `chore(deps):` bump the patch, and a `BREAKING CHANGE:` footer bumps the major. `docs:`, `test:` and bare `chore:` do not release.
