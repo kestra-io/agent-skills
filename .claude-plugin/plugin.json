@@ -10,5 +10,5 @@
   "license": "Apache-2.0",
   "keywords": ["kestra", "orchestration", "workflows", "data-engineering", "airflow-migration", "skills"],
   "skills": "./skills/",
-  "agents": "./agents/"
+  "agents": ["./agents/platform-engineer.md", "./agents/data-engineer.md"]
 }
