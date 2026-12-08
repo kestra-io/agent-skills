@@ -30,7 +30,7 @@ Ask once for what is missing, state defaults for the rest:
    - [`references/gitlab-ci.md`](references/gitlab-ci.md)
    - [`references/jenkins.md`](references/jenkins.md)
 3. Replace every `<PLACEHOLDER>`.
-4. Write `.github/workflows/kestra-cicd.yml`, `.gitlab-ci.yml` or `Jenkinsfile`.
+4. Write `.github/workflows/kestra-cicd.yml`, `.gitlab-ci.yml` or `Jenkinsfile` plus `Jenkinsfile.deploy`.
 5. Tell the user which secrets and variables to create, what each job does, and how the production gate works. State what you did not test.
 
 If a Kestra instance is reachable, check the templates by running `kestractl flows validate` on the flows directory through `kestra-ops`.
@@ -44,7 +44,7 @@ If a Kestra instance is reachable, check the templates by running `kestractl flo
 - Use `--override --fail-fast` on deploy when the pipeline owns those flows. Use `namespace-sync --delete` only when the pipeline owns the whole namespace; it deletes flows, so say so and keep it behind the same gate.
 - Add the label `system.readOnly: "true"` to CI-managed flows so the UI editor is disabled and the repo stays the source of truth.
 - Least privilege: a token scoped to the target namespaces when the edition allows it, a separate token per environment.
-- PR and MR validation runs code the author controls (the pipeline file can change in the branch). Give `validate` its own read-only credentials. Keep deploy credentials where only the protected branch and the approval gate can reach them: GitHub Environment secrets, GitLab Protected variables, Jenkins credentials scoped to the deploy stages of the protected branch.
+- PR and MR validation runs code the author controls (the pipeline file can change in the branch). Give `validate` its own read-only credentials. Keep deploy credentials where only the protected branch and the approval gate can reach them: GitHub Environment secrets, GitLab Protected variables, for Jenkins, a separate deploy job on the protected branch outside the multibranch folder, since Jenkins cannot scope a credential to one branch.
 - Serialize deploys per environment (GitHub `concurrency` with `cancel-in-progress: false`, GitLab `resource_group`, Jenkins `lock`) so out-of-order approvals cannot roll an environment back.
 - No `--verbose` and no secret echo in pipeline logs.
 
