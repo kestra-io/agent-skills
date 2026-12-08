@@ -1,10 +1,123 @@
 # GitHub Actions
 
-Replace every `<PLACEHOLDER>`. Create the secrets under Settings, Secrets and variables, Actions. Create one Environment per deploy target and add required reviewers on `production` (that is the manual gate).
+Replace every `<PLACEHOLDER>`. Create one Environment per deploy target (`staging`, `production`) and add required reviewers on `production` (that is the manual gate).
 
-Default to **Template A** (official Kestra actions). Use **Template B** only when the user needs full flag control, a pinned and checksum-verified binary, or parity with a GitLab pipeline.
+Secret placement matters, the gate is only as strong as this:
+- Deploy secrets (`KESTRA_HOST`, `KESTRA_TENANT`, `KESTRA_TOKEN` for staging, the `*_PROD` ones for production) are **Environment secrets** (Settings, Environments, `<env>`, Environment secrets). Never repository secrets: a repository secret is readable by any workflow run, so a pushed branch could deploy to production with no approval.
+- `validate` uses its own read-only credentials as repository secrets (`KESTRA_VALIDATE_HOST`, `KESTRA_VALIDATE_TENANT`, `KESTRA_VALIDATE_TOKEN`), because it runs on `pull_request` and the workflow can be edited in the PR branch. It must not hold a token that can write.
+- Each deploy job sets `concurrency` with `cancel-in-progress: false`, so approvals approved out of order cannot roll production back to older flows. A stale run still deploys its own commit: for strict ordering, add a first step that exits when `github.sha` is no longer the branch head.
 
-## Template A: official Kestra actions (default)
+Default to **Template B** (raw `kestractl`, checksum-verified). Use **Template A** (official Kestra actions) only if the user accepts that the actions install `kestractl` through the upstream installer script at runtime, which is not checksum-verified by us.
+
+## Template B: raw kestractl (default)
+
+`.github/workflows/kestra-cicd.yml`
+
+```yaml
+name: Kestra CI/CD
+
+on:
+  pull_request:
+    paths: ["<FLOWS_DIR>/**", ".github/workflows/kestra-cicd.yml"]
+  push:
+    branches: ["<MAIN_BRANCH>"]
+
+permissions:
+  contents: read
+
+env:
+  KESTRACTL_VERSION: "<KESTRACTL_VERSION>"   # pinned, e.g. 3.15.0
+  FLOWS_DIR: "<FLOWS_DIR>"                   # e.g. flows
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kestractl (sha256 verified)
+        run: |
+          set -euo pipefail
+          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
+          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
+          curl -fsSL -o "$asset" "$base/$asset"
+          curl -fsSL -o checksums.txt "$base/checksums.txt"
+          grep " ${asset}\$" checksums.txt | sha256sum -c -
+          install -m 0755 "$asset" "$HOME/kestractl"
+          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Validate flows
+        env:
+          KESTRACTL_HOST: ${{ secrets.KESTRA_VALIDATE_HOST }}
+          KESTRACTL_TENANT: ${{ secrets.KESTRA_VALIDATE_TENANT }}
+          KESTRACTL_TOKEN: ${{ secrets.KESTRA_VALIDATE_TOKEN }}          # EE, read-only
+          # KESTRACTL_USERNAME: ${{ secrets.KESTRA_VALIDATE_USERNAME }}  # OSS, read-only
+          # KESTRACTL_PASSWORD: ${{ secrets.KESTRA_VALIDATE_PASSWORD }}
+        run: kestractl flows validate "$FLOWS_DIR" --output json
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/<MAIN_BRANCH>'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: staging   # staging secrets live on this Environment
+    concurrency:
+      group: kestra-deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kestractl (sha256 verified)
+        run: |
+          set -euo pipefail
+          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
+          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
+          curl -fsSL -o "$asset" "$base/$asset"
+          curl -fsSL -o checksums.txt "$base/checksums.txt"
+          grep " ${asset}\$" checksums.txt | sha256sum -c -
+          install -m 0755 "$asset" "$HOME/kestractl"
+          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Deploy to staging
+        env:
+          KESTRACTL_HOST: ${{ secrets.KESTRA_HOST }}
+          KESTRACTL_TENANT: ${{ secrets.KESTRA_TENANT }}
+          KESTRACTL_TOKEN: ${{ secrets.KESTRA_TOKEN }}
+        run: kestractl flows deploy "$FLOWS_DIR" --namespace <STAGING_NAMESPACE> --override --fail-fast --output json
+
+  deploy-production:
+    if: github.ref == 'refs/heads/<MAIN_BRANCH>'
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production   # required reviewers here = the gate; prod secrets live here
+    concurrency:
+      group: kestra-deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kestractl (sha256 verified)
+        run: |
+          set -euo pipefail
+          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
+          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
+          curl -fsSL -o "$asset" "$base/$asset"
+          curl -fsSL -o checksums.txt "$base/checksums.txt"
+          grep " ${asset}\$" checksums.txt | sha256sum -c -
+          install -m 0755 "$asset" "$HOME/kestractl"
+          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Deploy to production
+        env:
+          KESTRACTL_HOST: ${{ secrets.KESTRA_HOST_PROD }}
+          KESTRACTL_TENANT: ${{ secrets.KESTRA_TENANT_PROD }}
+          KESTRACTL_TOKEN: ${{ secrets.KESTRA_TOKEN_PROD }}
+        run: kestractl flows deploy "$FLOWS_DIR" --namespace <PROD_NAMESPACE> --override --fail-fast --output json
+```
+
+Notes:
+- Single environment: keep `validate` and one deploy job.
+- Deploy on tags: `on: push: tags: ["v*"]` and `if: startsWith(github.ref, 'refs/tags/')`.
+- Remove flows deleted from the repo: `kestractl flows namespace-sync <NAMESPACE> "$FLOWS_DIR" --delete --override`, only if the pipeline owns the namespace.
+- Namespace files: add a `kestractl nsfiles upload` step (see `kestractl nsfiles upload --help`).
+- arm64 runners: use the `linux_arm64` asset.
+
+---
+
+## Template A: official Kestra actions (opt-in)
 
 Three actions, one per job type:
 
@@ -43,18 +156,21 @@ jobs:
       - uses: kestra-io/validate-flows-action-v2@<SHA>
         with:
           directory: <FLOWS_DIR>
-          server: ${{ secrets.KESTRA_HOST }}
+          server: ${{ secrets.KESTRA_VALIDATE_HOST }}
           tenant: <TENANT>
-          apiToken: ${{ secrets.KESTRA_TOKEN }}        # EE
-          # user: ${{ secrets.KESTRA_USERNAME }}       # OSS
-          # password: ${{ secrets.KESTRA_PASSWORD }}
+          apiToken: ${{ secrets.KESTRA_VALIDATE_TOKEN }}        # EE, read-only
+          # user: ${{ secrets.KESTRA_VALIDATE_USERNAME }}       # OSS, read-only
+          # password: ${{ secrets.KESTRA_VALIDATE_PASSWORD }}
           kestractlVersion: ${{ env.KESTRACTL_VERSION }}
 
   deploy-staging:
     if: github.ref == 'refs/heads/<MAIN_BRANCH>'
     needs: validate
     runs-on: ubuntu-latest
-    environment: staging
+    environment: staging   # staging secrets live on this Environment
+    concurrency:
+      group: kestra-deploy-staging
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: kestra-io/deploy-flows-action-v2@<SHA>
@@ -83,7 +199,10 @@ jobs:
     if: github.ref == 'refs/heads/<MAIN_BRANCH>'
     needs: deploy-staging
     runs-on: ubuntu-latest
-    environment: production   # required reviewers here = the gate
+    environment: production   # required reviewers here = the gate; prod secrets live here
+    concurrency:
+      group: kestra-deploy-production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: kestra-io/deploy-flows-action-v2@<SHA>
@@ -113,106 +232,4 @@ Notes:
 - Single environment: keep `validate` and one deploy job. No namespace files: drop the `deploy-namespace-files-action` steps.
 - Deploy on tags: `on: push: tags: ["v*"]` and `if: startsWith(github.ref, 'refs/tags/')`.
 - The actions have no `namespace-sync --delete` equivalent. To delete flows removed from the repo, use Template B.
-- The actions install `kestractl` with the upstream installer script at runtime and the binary is not checksum-verified by us. That is why they are pinned by SHA and `kestractlVersion` is set. If that is not acceptable, use Template B.
-
----
-
-## Template B: raw kestractl (fallback)
-
-`.github/workflows/kestra-cicd.yml`
-
-```yaml
-name: Kestra CI/CD
-
-on:
-  pull_request:
-    paths: ["<FLOWS_DIR>/**", ".github/workflows/kestra-cicd.yml"]
-  push:
-    branches: ["<MAIN_BRANCH>"]
-
-permissions:
-  contents: read
-
-env:
-  KESTRACTL_VERSION: "<KESTRACTL_VERSION>"   # pinned, e.g. 3.15.0
-  FLOWS_DIR: "<FLOWS_DIR>"                   # e.g. flows
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
-      - name: Validate flows
-        env:
-          KESTRACTL_HOST: ${{ secrets.KESTRA_HOST }}
-          KESTRACTL_TENANT: ${{ secrets.KESTRA_TENANT }}
-          KESTRACTL_TOKEN: ${{ secrets.KESTRA_TOKEN }}          # EE
-          # KESTRACTL_USERNAME: ${{ secrets.KESTRA_USERNAME }}  # OSS
-          # KESTRACTL_PASSWORD: ${{ secrets.KESTRA_PASSWORD }}
-        run: kestractl flows validate "$FLOWS_DIR" --output json
-
-  deploy-staging:
-    if: github.ref == 'refs/heads/<MAIN_BRANCH>'
-    needs: validate
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
-      - name: Deploy to staging
-        env:
-          KESTRACTL_HOST: ${{ secrets.KESTRA_HOST }}
-          KESTRACTL_TENANT: ${{ secrets.KESTRA_TENANT }}
-          KESTRACTL_TOKEN: ${{ secrets.KESTRA_TOKEN }}
-        run: kestractl flows deploy "$FLOWS_DIR" --namespace <STAGING_NAMESPACE> --override --fail-fast --output json
-
-  deploy-production:
-    if: github.ref == 'refs/heads/<MAIN_BRANCH>'
-    needs: deploy-staging
-    runs-on: ubuntu-latest
-    environment: production   # required reviewers here = the gate
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
-      - name: Deploy to production
-        env:
-          KESTRACTL_HOST: ${{ secrets.KESTRA_HOST_PROD }}
-          KESTRACTL_TENANT: ${{ secrets.KESTRA_TENANT_PROD }}
-          KESTRACTL_TOKEN: ${{ secrets.KESTRA_TOKEN_PROD }}
-        run: kestractl flows deploy "$FLOWS_DIR" --namespace <PROD_NAMESPACE> --override --fail-fast --output json
-```
-
-Notes:
-- Single environment: keep `validate` and one deploy job.
-- Deploy on tags: `on: push: tags: ["v*"]` and `if: startsWith(github.ref, 'refs/tags/')`.
-- Remove flows deleted from the repo: `kestractl flows namespace-sync <NAMESPACE> "$FLOWS_DIR" --delete --override`, only if the pipeline owns the namespace.
-- Namespace files: add a `kestractl nsfiles upload` step (see `kestractl nsfiles upload --help`).
-- arm64 runners: use the `linux_arm64` asset.
+- The actions install `kestractl` with the upstream installer script (unpinned, from `main`) at runtime, whatever the action SHA. The binary is not checksum-verified by us. Pinning the action SHA and `kestractlVersion` reduces, but does not remove, that risk. If that is not acceptable, use Template B.

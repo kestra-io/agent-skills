@@ -1,6 +1,8 @@
 # GitLab CI
 
-No official GitLab component, so this uses raw `kestractl`. Replace every `<PLACEHOLDER>`. Create the variables under Settings, CI/CD, Variables. Mark them Masked, and the production ones Protected (available only on the protected branch).
+No official GitLab component, so this uses raw `kestractl`. Replace every `<PLACEHOLDER>`. Create the variables under Settings, CI/CD, Variables. Mark them all Masked. Mark every deploy variable (`KESTRA_HOST`, `KESTRA_TENANT`, `KESTRA_TOKEN` for staging, and the `*_PROD` ones) Protected, so only pipelines on a protected branch receive them. MR pipelines on unprotected branches must not hold a token that can write: `validate` uses its own read-only, unprotected variables (`KESTRA_VALIDATE_HOST`, `KESTRA_VALIDATE_TENANT`, `KESTRA_VALIDATE_TOKEN`).
+
+Each deploy job sets `resource_group` so runs are serialized. A manual production job approved out of order would still deploy its own commit: keep `resource_group` and, for strict ordering, check `$CI_COMMIT_SHA` is still the branch head before deploying.
 
 Find the pinned version in `kestra-ops/scripts/ensure-kestractl.sh` (`DEFAULT_VERSION`). Do not use `latest`.
 
@@ -32,16 +34,17 @@ validate:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "<MAIN_BRANCH>"
   variables:
-    KESTRACTL_HOST: $KESTRA_HOST
-    KESTRACTL_TENANT: $KESTRA_TENANT
-    KESTRACTL_TOKEN: $KESTRA_TOKEN            # EE
-    # KESTRACTL_USERNAME: $KESTRA_USERNAME    # OSS
-    # KESTRACTL_PASSWORD: $KESTRA_PASSWORD
+    KESTRACTL_HOST: $KESTRA_VALIDATE_HOST
+    KESTRACTL_TENANT: $KESTRA_VALIDATE_TENANT
+    KESTRACTL_TOKEN: $KESTRA_VALIDATE_TOKEN            # EE, read-only
+    # KESTRACTL_USERNAME: $KESTRA_VALIDATE_USERNAME    # OSS, read-only
+    # KESTRACTL_PASSWORD: $KESTRA_VALIDATE_PASSWORD
 
 deploy-staging:
   stage: deploy-staging
   image: alpine:3.20
   environment: { name: staging }
+  resource_group: staging
   before_script: [*install_kestractl]
   script:
     - kestractl flows deploy "$FLOWS_DIR" --namespace <STAGING_NAMESPACE> --override --fail-fast --output json
@@ -56,6 +59,7 @@ deploy-production:
   stage: deploy-production
   image: alpine:3.20
   environment: { name: production }
+  resource_group: production
   before_script: [*install_kestractl]
   script:
     - kestractl flows deploy "$FLOWS_DIR" --namespace <PROD_NAMESPACE> --override --fail-fast --output json
