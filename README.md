@@ -145,7 +145,7 @@ Opt out of the `kestractl` tag and the hook with `KESTRACTL_TELEMETRY_DISABLED=t
 |---|---|
 | `kestra-flow`, `kestra-flow-hardening`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | The Kestra docs MCP server (`https://api.kestra.io/v1/mcp`, declared in `.mcp.json`, `mcp.json` and `.cursor-plugin/mcp.json`). Skills-only installs (`npx skills add`, Claude.ai zip, manual copy) do not get it: add that server to your tool yourself. No Kestra instance needed. |
 | `kestra-ops` | [`kestractl`](https://kestra.io/docs), network access to your Kestra API, a tenant and token |
-| `kestra-install` | A shell on the target, plus Docker, `kubectl` and `helm`, or Java 21+, depending on the target. `kestractl` for plugins, health smoke test and bootstrap |
+| `kestra-install` | A shell on the target, plus Docker, `kubectl` and `helm`, or Java 25+, depending on the target. `kestractl` for plugins, health smoke test and bootstrap |
 | `kestra-upgrade` | The Kestra docs MCP server (same as above). To execute: access to your instance, `kestra-migrate` and `kestractl` when available, Docker or Helm for the server step |
 
 ## Usage

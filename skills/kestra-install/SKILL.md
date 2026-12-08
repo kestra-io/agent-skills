@@ -1,7 +1,7 @@
 ---
 name: kestra-install
 description: Provision and configure a self-hosted Kestra server on a standalone host, Docker Compose or Kubernetes (Helm), then hand off to kestra-ops. Use when users ask to install, spin up, deploy or reconfigure a Kestra instance, pick a backend (Postgres, Redis, Elasticsearch, Kafka, S3/GCS storage), or upgrade and harden one. Not for managed cloud, Terraform/Pulumi, or flow authoring.
-compatibility: Needs a shell on the target host. Docker Compose path needs Docker, Kubernetes path needs kubectl and helm, standalone path needs Java 21+. Network access to the Kestra docs for current versions.
+compatibility: Needs a shell on the target host. Docker Compose path needs Docker, Kubernetes path needs kubectl and helm, standalone path needs Java 25+. Network access to the Kestra docs for current versions.
 ---
 
 # Kestra Install Skill
