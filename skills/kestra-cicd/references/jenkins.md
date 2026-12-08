@@ -59,7 +59,10 @@ pipeline {
 ```groovy
 pipeline {
   agent none
-  options { disableConcurrentBuilds(abortPrevious: false) }
+  options {
+    disableConcurrentBuilds(abortPrevious: false)
+    skipDefaultCheckout()   // each stage checks out explicitly, so prod gets the staging commit
+  }
   environment {
     KESTRACTL_VERSION = '<KESTRACTL_VERSION>'
     FLOWS_DIR = '<FLOWS_DIR>'
@@ -73,6 +76,8 @@ pipeline {
         KESTRACTL_TOKEN = credentials('kestra-staging-token')
       }
       steps {
+        checkout scm
+        script { env.DEPLOY_SHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim() }
         sh '''#!/bin/bash
           set -euo pipefail
           asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
@@ -102,6 +107,8 @@ pipeline {
         KESTRACTL_TOKEN = credentials('kestra-prod-token')
       }
       steps {
+        // exact commit deployed to staging, even if the branch moved during the approval wait
+        checkout([$class: 'GitSCM', branches: [[name: env.DEPLOY_SHA]], userRemoteConfigs: scm.userRemoteConfigs])
         sh '''#!/bin/bash
           set -euo pipefail
           asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
@@ -122,7 +129,7 @@ pipeline {
 ```
 
 Notes:
-- A production build approved late still deploys its own commit. `lock` only serializes. For strict ordering, fail the stage when the build commit is no longer the branch head.
+- Production deploys the exact commit staging deployed (`DEPLOY_SHA`), even when approved hours later and `<MAIN_BRANCH>` has moved. A newer commit gets its own build, with its own staging deploy and approval. `lock` only serializes deploys, so an older build approved after a newer one can still roll production back. For strict ordering, fail the production stage when `DEPLOY_SHA` is no longer the branch head.
 - Single environment: drop one deploy stage.
 - Deploy on tags: point the deploy job at tags instead of the branch.
 - Remove flows deleted from the repo: `kestractl flows namespace-sync <NAMESPACE> "$FLOWS_DIR" --delete --override`, only if the pipeline owns the namespace.
