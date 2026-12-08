@@ -11,6 +11,7 @@ Every skill is a folder with a `SKILL.md` file in the open [Agent Skills](https:
 | [`kestra-flow`](skills/kestra-flow/SKILL.md) | Generate, modify, or debug flow YAML against the live flow schema |
 | [`kestra-flow-hardening`](skills/kestra-flow-hardening/SKILL.md) | Audit flows and add retries, timeouts, concurrency, SLAs, idempotency guards |
 | [`kestra-ops`](skills/kestra-ops/SKILL.md) | Deploy flows, run executions, manage namespaces and files with `kestractl` |
+| [`kestra-cicd`](skills/kestra-cicd/SKILL.md) | Scaffold a GitHub Actions, GitLab CI or Jenkins pipeline: validate flows on PR, deploy on merge, gated production |
 | [`kestra-install`](skills/kestra-install/SKILL.md) | Provision a Kestra server on a host, Docker Compose or Kubernetes, then hand off to `kestra-ops` |
 | [`kestra-upgrade`](skills/kestra-upgrade/SKILL.md) | Plan a Kestra or plugin upgrade, then carry it out on your go: flow migration, server upgrade, plugin bumps. Covers Kestra 1.3 to 2.0 |
 | [`migrate-airflow-kestra`](skills/migrate-airflow-kestra/SKILL.md) | Convert an Airflow DAG into a Kestra flow |
@@ -74,6 +75,7 @@ The repo root is also an [Agent Plugins](https://agent-plugins.org) package: `pl
 | Skill | ChatGPT |
 |---|---|
 | `kestra-flow`, `kestra-flow-hardening`, `migrate-airflow-kestra`, `migrate-camunda-kestra` | Yes, needs web access |
+| `kestra-cicd` | Yes, generates pipeline files only |
 | `kestra-ops`, `kestra-install` | No, need a shell (`kestractl`, Docker, kubectl, helm) |
 | `kestra-upgrade` | Plan only (no shell). Execution needs a shell |
 
@@ -203,6 +205,15 @@ Operate Kestra with `kestractl`.
 - Inspection (`flows list/get`, `executions get`, `namespaces list`)
 - Safe writes (`flows deploy`, `nsfiles upload/delete`)
 - Guardrails for production and automation output
+
+### kestra-cicd
+
+Scaffold a GitOps pipeline around `kestractl`.
+
+- GitHub Actions (raw `kestractl` by default, official actions opt-in), GitLab CI and Jenkins
+- Validate on PR or MR, deploy on merge, per-environment namespaces
+- Production behind a manual gate, secrets only from the CI store, read-only credentials for PR validation
+- `kestractl` pinned and sha256 verified in the runner (raw templates)
 
 ### kestra-install
 
