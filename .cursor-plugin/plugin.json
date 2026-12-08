@@ -17,5 +17,6 @@
     "skills"
   ],
   "skills": "./skills",
+  "agents": "./agents",
   "mcpServers": "./.cursor-plugin/mcp.json"
 }

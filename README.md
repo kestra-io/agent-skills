@@ -17,6 +17,17 @@ Every skill is a folder with a `SKILL.md` file in the open [Agent Skills](https:
 | [`migrate-airflow-kestra`](skills/migrate-airflow-kestra/SKILL.md) | Convert an Airflow DAG into a Kestra flow |
 | [`migrate-camunda-kestra`](skills/migrate-camunda-kestra/SKILL.md) | Convert a Camunda 8 BPMN process into a Kestra flow |
 
+## Agents
+
+An agent is a role, a skill is a task. Each agent in [`agents/`](agents/) names the skills it uses for one persona, so you pick a role instead of curating skills. No new skill content lives there.
+
+| Agent | Role | Skills |
+|---|---|---|
+| [`platform-engineer`](agents/platform-engineer.md) | Installs, upgrades and operates the instance, sets up CI/CD | `kestra-install`, `kestra-ops`, `kestra-upgrade`, `kestra-cicd` |
+| [`data-engineer`](agents/data-engineer.md) | Writes, hardens, runs and migrates flows on an existing instance | `kestra-flow`, `kestra-flow-hardening`, `kestra-ops`, `migrate-airflow-kestra`, `migrate-camunda-kestra` |
+
+Claude Code and Cursor load them with the plugin (Claude Code names them `kestra:<agent>`). Other tools can copy the files from `agents/`.
+
 ## Install
 
 ### Any AI coding tool (recommended)
