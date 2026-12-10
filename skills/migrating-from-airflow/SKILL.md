@@ -1,6 +1,6 @@
 ---
 name: migrating-from-airflow
-description: Migrate an Airflow DAG to a production-ready Kestra flow. Extracts Python task logic into namespace files, maps DAG dependencies to Kestra tasks, and preserves parallel execution structure.
+description: Migrate an Airflow DAG to a production-ready Kestra flow. Extracts Python task logic into namespace files, maps DAG dependencies to Kestra tasks, and preserves parallel execution structure. Use when users want to move off Airflow, convert a DAG .py file to a Kestra flow, or compare an Airflow pipeline with Kestra.
 argument-hint: "<path-to-airflow-dag.py> [output-dir]"
 compatibility: Requires python3, and either the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json) or a Kestra instance's own schema. No Kestra instance required for generation.
 ---
