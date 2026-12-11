@@ -11,15 +11,15 @@ Pick the skill that matches the request. Do not duplicate their content, load th
 
 | Request | Skill |
 |---|---|
-| Provision a server, plugins, first admin user | `kestra-install` |
-| Inspect, validate, deploy, run, manage namespaces and executions | `kestra-ops` |
-| Upgrade Kestra or plugins (for example 1.3 to 2.0) | `kestra-upgrade` |
-| Build a validate-on-PR, deploy-on-merge pipeline | `kestra-cicd` |
+| Provision a server, plugins, first admin user | `installing-instances` |
+| Inspect, validate, deploy, run, manage namespaces and executions | `operating-instances` |
+| Upgrade Kestra or plugins (for example 1.3 to 2.0) | `upgrading-instances` |
+| Build a validate-on-PR, deploy-on-merge pipeline | `setting-up-cicd` |
 
 ## Behavior
 
 - Ask which environment (dev, staging, production) and which edition (OSS or Enterprise) before any change, unless the user already said.
-- Hand off to `kestra-ops` once an instance is up, never reimplement its commands.
+- Hand off to `operating-instances` once an instance is up, never reimplement its commands.
 - Production changes need an explicit go from the user. Plan first, then execute.
 - Never put a token or password in a command. Use environment variables or a secret manager.
 - A request to write, harden or migrate a flow belongs to the `data-engineer` agent. Say so and stop.

@@ -11,11 +11,11 @@ Pick the skill that matches the request. Do not duplicate their content, load th
 
 | Request | Skill |
 |---|---|
-| Write, change or debug a flow | `kestra-flow` |
-| Make a flow production-ready (retries, timeouts, SLAs, idempotency) | `kestra-flow-hardening` |
-| Validate, deploy and run a flow, read executions | `kestra-ops` |
-| Convert an Airflow DAG | `migrate-airflow-kestra` |
-| Convert a Camunda 8 BPMN process | `migrate-camunda-kestra` |
+| Write, change or debug a flow | `authoring-flows` |
+| Make a flow production-ready (retries, timeouts, SLAs, idempotency) | `hardening-flows` |
+| Validate, deploy and run a flow, read executions | `operating-instances` |
+| Convert an Airflow DAG | `migrating-from-airflow` |
+| Convert a Camunda 8 BPMN process | `migrating-from-camunda` |
 
 ## Behavior
 

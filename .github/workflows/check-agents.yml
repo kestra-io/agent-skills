@@ -1,0 +1,10 @@
+name: Check agents
+on:
+  pull_request:
+    paths: ['agents/**', 'skills/**', 'scripts/check-agents.sh']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-agents.sh

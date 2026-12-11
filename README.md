@@ -23,10 +23,22 @@ An agent is a role, a skill is a task. Each agent in [`agents/`](agents/) names 
 
 | Agent | Role | Skills |
 |---|---|---|
-| [`platform-engineer`](agents/platform-engineer.md) | Installs, upgrades and operates the instance, sets up CI/CD | `kestra-install`, `kestra-ops`, `kestra-upgrade`, `kestra-cicd` |
-| [`data-engineer`](agents/data-engineer.md) | Writes, hardens, runs and migrates flows on an existing instance | `kestra-flow`, `kestra-flow-hardening`, `kestra-ops`, `migrate-airflow-kestra`, `migrate-camunda-kestra` |
+| [`platform-engineer`](agents/platform-engineer.md) | Installs, upgrades and operates the instance, sets up CI/CD | `installing-instances`, `operating-instances`, `upgrading-instances`, `setting-up-cicd` |
+| [`data-engineer`](agents/data-engineer.md) | Writes, hardens, runs and migrates flows on an existing instance | `authoring-flows`, `hardening-flows`, `operating-instances`, `migrating-from-airflow`, `migrating-from-camunda` |
 
 Claude Code and Cursor load them with the plugin (Claude Code names them `kestra:<agent>`). Other tools can copy the files from `agents/`.
+
+Skills trigger on their own from your request. An agent adds role framing and a scope guard (the data engineer never touches the server). Claude Code does not pick a role for you, so choose one:
+
+```bash
+# Run the whole session as a persona
+claude --agent kestra:data-engineer
+
+# Or hand one task to a persona inside a session
+@kestra:platform-engineer upgrade this instance to 2.0
+```
+
+Without either, Claude may still delegate to an agent when your request matches its description, but that is not guaranteed.
 
 ## Install
 
