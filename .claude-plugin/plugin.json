@@ -6,6 +6,9 @@
     "url": "https://kestra.io"
   },
   "homepage": "https://kestra.io",
+  "documentationUrl": "https://kestra.io/docs/develop-with-ai/agent-skills",
+  "privacyPolicyUrl": "https://kestra.io/privacy-policy",
+  "network": { "hosts": ["api.kestra.io", "kestra.io"] },
   "repository": "https://github.com/kestra-io/agent-skills",
   "license": "Apache-2.0",
   "keywords": ["kestra", "orchestration", "workflows", "data-engineering", "airflow-migration", "skills"],
