@@ -30,6 +30,15 @@ Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 - For a flow-generating skill, the runtime check is: generate, validate on the instance, deploy, run an execution, and report the states. Failures caused by the sample input (fake URLs) are fine if you say so.
 - The report lists, per harness: version, install result, skill loading, and a runtime check. State what was not tested. Report failures as they are.
 
+## Docs
+
+The public page for these skills lives in [kestra-io/docs](https://github.com/kestra-io/docs) (`~/dev/docs`), at `src/contents/docs/develop-with-ai/03.agent-skills/index.md`. It copies skill names, behavior, prerequisites and install steps, so it drifts when a skill changes.
+
+- A PR that adds, renames or removes a skill, or changes what a skill does, needs, or asks of the user, also needs a PR on `kestra-io/docs` that updates that page. Open it right after the agent-skills PR, in the same session, and link the two PRs both ways.
+- Pages that link to the skills (the CI/CD page, the Kestra 2.0 migration pages, the Claude Code quickstart) need the same update when a skill name changes. Search `src/contents/docs` for the old name.
+- Check the page against the `SKILL.md` and `references/` files, not only the PR description. Prerequisites and guardrails are what drift most.
+- Do not report the PR as done until the docs PR exists, or you say why none is needed (for example a typo fix that changes no behavior).
+
 ## Releasing
 
 One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every push to `main`, `.github/workflows/auto-tag.yml` computes the next version from the conventional commit subjects since the last tag (`scripts/next-version.sh`, highest bump wins), tags that commit and publishes a GitHub release. Slack is notified of the release or its failure. Nothing is committed to `main` and the manifests carry no version: the tag is the version.
