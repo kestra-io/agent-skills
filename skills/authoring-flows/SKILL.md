@@ -1,5 +1,5 @@
 ---
-name: kestra-flow
+name: authoring-flows
 description: Generate, modify, or debug Kestra Flow YAML by fetching the live flow schema and applying the same guardrails used by the Kestra AI Copilot. Use when users ask to create, write, update, or fix a Kestra flow.
 compatibility: Requires the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json), or a Kestra instance's own schema. No Kestra instance required.
 ---

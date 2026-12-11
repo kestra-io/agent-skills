@@ -1,6 +1,6 @@
 # First-run maintenance and hardening
 
-Third phase after install and configuration. Covers the hygiene a fresh install needs once. Steady-state operation (flows, executions, namespaces) stays in `kestra-ops`.
+Third phase after install and configuration. Covers the hygiene a fresh install needs once. Steady-state operation (flows, executions, namespaces) stays in `operating-instances`.
 
 Ask before changing a running instance. Check the exact config keys and task types in the Kestra docs for the installed version.
 
@@ -39,7 +39,7 @@ triggers:
     cron: "@daily"
 ```
 
-Check the task properties for the installed version in the docs, validate with `kestractl flows validate`, then deploy with `kestra-ops`. Purge tasks do not touch the internal queues, which have their own retention settings. Also check the storage backend side: a bucket lifecycle rule or a local disk usage alert.
+Check the task properties for the installed version in the docs, validate with `kestractl flows validate`, then deploy with `operating-instances`. Purge tasks do not touch the internal queues, which have their own retention settings. Also check the storage backend side: a bucket lifecycle rule or a local disk usage alert.
 
 ## Resource cleanup
 
