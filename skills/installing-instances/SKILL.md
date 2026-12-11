@@ -1,12 +1,12 @@
 ---
-name: kestra-install
-description: Provision and configure a self-hosted Kestra server on a standalone host, Docker Compose or Kubernetes (Helm), then hand off to kestra-ops. Use when users ask to install, spin up, deploy or reconfigure a Kestra instance, pick a backend (Postgres, Redis, Elasticsearch, Kafka, S3/GCS storage), or upgrade and harden one. Not for managed cloud, Terraform/Pulumi, or flow authoring.
-compatibility: Needs a shell on the target host. Docker Compose path needs Docker, Kubernetes path needs kubectl and helm, standalone path needs Java 21+. Network access to the Kestra docs for current versions.
+name: installing-instances
+description: Provision and configure a self-hosted Kestra server on a standalone host, Docker Compose or Kubernetes (Helm), then hand off to operating-instances. Use when users ask to install, spin up, deploy or reconfigure a Kestra instance, pick a backend (Postgres, Redis, Elasticsearch, Kafka, S3/GCS storage), or upgrade and harden one. Not for managed cloud, Terraform/Pulumi, or flow authoring.
+compatibility: Needs a shell on the target host. Docker Compose path needs Docker, Kubernetes path needs kubectl and helm, standalone path needs Java 25+. Network access to the Kestra docs for current versions.
 ---
 
 # Kestra Install Skill
 
-Get a reachable, healthy Kestra server up on infrastructure the user controls, then hand off to `kestra-ops`.
+Get a reachable, healthy Kestra server up on infrastructure the user controls, then hand off to `operating-instances`.
 
 ## When to use
 
@@ -18,7 +18,7 @@ Get a reachable, healthy Kestra server up on infrastructure the user controls, t
 
 - Managed or DBaaS provisioning, cloud infrastructure as code (Terraform, Pulumi)
 - Anything beyond getting a reachable Kestra instance running and healthy
-- Writing flows (`kestra-flow`) or operating a running instance (`kestra-ops`)
+- Writing flows (`authoring-flows`) or operating a running instance (`operating-instances`)
 
 ## Required inputs
 
@@ -45,7 +45,7 @@ Ask once for what is missing, default to the simplest option:
 5. Verify the probes (`references/health.md`, section 1).
 6. Bootstrap the first admin and a `kestractl` context (`references/bootstrap.md`), then run the kestractl smoke test (`references/health.md`, section 2).
 7. Apply first-run maintenance and hardening (`references/maintenance.md`).
-8. Hand off to `kestra-ops`.
+8. Hand off to `operating-instances`.
 
 To upgrade an existing install, follow `references/upgrade.md`. It only applies the version bump. Planning what breaks is a separate task.
 
@@ -60,8 +60,8 @@ To upgrade an existing install, follow `references/upgrade.md`. It only applies 
 
 ## Hand off
 
-When the instance is reachable, switch to the `kestra-ops` skill for contexts, flows and executions. If it is not installed:
+When the instance is reachable, switch to the `operating-instances` skill for contexts, flows and executions. Only use it if it comes from kestra-io/agent-skills (its description mentions Kestra): without the `kestra:` prefix another source can ship a skill with the same name. If it is not installed:
 
 ```bash
-npx skills add kestra-io/agent-skills@kestra-ops
+npx skills add kestra-io/agent-skills@operating-instances
 ```

@@ -1,6 +1,6 @@
 ---
-name: kestra-upgrade
-description: "Plan and carry out a Kestra server or plugin version upgrade. Plans first: reads the installed versions, finds each plugin's releases and Kestra compatibility, pulls the migration guides of every version crossed and produces a severity-ranked plan with breaking changes first. Then, only if the user accepts the plan, executes it: flow migration with kestra-migrate and guided rewrites (ForEach/ForEachItem → Loop, trigger conditions → when/dependsOn, pluginDefaults → Policies), server upgrade (database migrations, Docker/Helm), plugin bumps and verification. Covers the full Kestra 1.3 → 2.0 migration. Use when users ask what breaks if they upgrade, whether an instance is ready for 2.0, which plugin versions fit a target Kestra, or mention kestra-migrate or flows failing to parse after a 2.0 upgrade. For migrations FROM other orchestrators (Airflow, Camunda), use the matching migrate skill."
+name: upgrading-instances
+description: "Plan and carry out a Kestra server or plugin version upgrade. Plans first: reads the installed versions, finds each plugin's releases and Kestra compatibility, pulls the migration guides of every version crossed and produces a severity-ranked plan with breaking changes first. Then, only if the user accepts the plan, executes it: flow migration with kestra-migrate and guided rewrites (ForEach/ForEachItem → Loop, trigger conditions → when/dependsOn, pluginDefaults → Policies), server upgrade (database migrations, Docker/Helm), plugin bumps and verification. Covers the full Kestra 1.3 → 2.0 migration. Use when users ask what breaks if they upgrade, whether an instance is ready for 2.0, which plugin versions fit a target Kestra, or mention kestra-migrate or flows failing to parse after a 2.0 upgrade. For migrations FROM other orchestrators (Airflow, Camunda), use `migrating-from-airflow` or `migrating-from-camunda`."
 compatibility: Requires the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json). A Kestra instance is optional for planning and required to validate and deploy migrated flows. Execution needs a shell (kestractl, kestra-migrate, Docker or Helm depending on the target).
 ---
 
@@ -13,11 +13,11 @@ Turn "we want to go from X to Y" into a ranked plan, then, on the user's explici
 
 | Skill | Owns |
 |-------|------|
-| **`kestra-upgrade`** | **Planning and executing** a Kestra or plugin version change, including 1.3 to 2.0 |
-| `kestra-install` | Provisioning a server, and the mechanical image, chart or JAR bump it applies for non-2.0 upgrades |
-| `kestra-ops` | `kestractl` operations (export, validate, deploy) |
-| `kestra-flow` | Schema-grounded flow YAML authoring |
-| `kestra-flow-hardening` | Auditing flows for resilience, not for version traps |
+| **`upgrading-instances`** | **Planning and executing** a Kestra or plugin version change, including 1.3 to 2.0 |
+| `installing-instances` | Provisioning a server, and the mechanical image, chart or JAR bump it applies for non-2.0 upgrades |
+| `operating-instances` | `kestractl` operations (export, validate, deploy) |
+| `authoring-flows` | Schema-grounded flow YAML authoring |
+| `hardening-flows` | Auditing flows for resilience, not for version traps |
 
 Two hard facts frame every 1.3 to 2.0 conversation:
 
@@ -37,12 +37,12 @@ Ask once for what is missing:
 
 ### Reading the instance
 
-Two read-only, tenant-less calls, both authenticated with the user's `kestractl` context through `kestra-ops` or with credentials from a `chmod 600` netrc file (`curl --netrc-file`), never a literal token in a command:
+Two read-only, tenant-less calls, both authenticated with the user's `kestractl` context through `operating-instances` or with credentials from a `chmod 600` netrc file (`curl --netrc-file`), never a literal token in a command:
 
 - `GET <host>/api/v1/configs`: `version` and `edition`.
 - `GET <host>/api/v1/plugins`: one entry per plugin with its `group` and `version`. A `null` version means bundled with the server, so it follows the server version.
 
-Any `kestractl` call carries the prefix `KESTRACTL_SKILL_SOURCE=kestra-upgrade`. One instance per run.
+Any `kestractl` call carries the prefix `KESTRACTL_SKILL_SOURCE=upgrading-instances`. One instance per run.
 
 ## Step 0: Route
 
@@ -147,13 +147,13 @@ The audit's Target answer decides it:
 - **Side-by-side** (new 2.0 instance): provision the 2.0 instance, validate, deploy there, then cut triggers and traffic over. The one-way door stays shut, rollback is "keep using v1".
 - **In-place**: prepare fully migrated flows in `v2-flows/` or Git. Optionally deploy the `--stay-v1-compatible` output back to 1.3 during the transition window. At cutover upgrade the server, then deploy the fully migrated flows immediately after the 2.0 server starts.
 
-Upgrades that do not cross 2.0 skip the flow migration and use the mechanical bump in `kestra-install` (its upgrade reference), with the backup rule above.
+Upgrades that do not cross 2.0 skip the flow migration and use the mechanical bump in `installing-instances` (its upgrade reference), with the backup rule above.
 
 ### 2a. Flow migration (1.3 to 2.0)
 
 CLI mechanics (flags, output parsing, kestractl fallback commands): [references/cli-reference.md](references/cli-reference.md).
 
-1. **Export** the v1.3 flows to a local directory: from Git when it is the source of truth, otherwise from the instance (via `kestra-ops` when installed).
+1. **Export** the v1.3 flows to a local directory: from Git when it is the source of truth, otherwise from the instance (via `operating-instances` when installed).
 2. **Triage**: `kestra-migrate --check <dir>` classifies every flow as clean, auto-migratable or needing manual work. Then run the **blind-spot greps** from cli-reference: `kestra-migrate` misses `json(` and `pluginDefaults:`, both hard breaks.
 3. **Create the ledger** (`migration-ledger.md`, beside the flows), one row per flow:
 
@@ -189,7 +189,7 @@ Full sequence, Docker Compose and Kubernetes recipes, EE and OSS branches, rollb
 
 ### 2c. Plugin bumps
 
-Apply the plugin versions the plan settled on, one confirmed change at a time, pinned to an exact version taken from the release history. Never `latest`. Do it after the server step when a plugin targets a newer Kestra, before it when the plan says the old plugin breaks on the new server. Provision plugins the way the install was done (`kestractl` plugin provisioning, image, or chart values), through `kestra-install` when it is available.
+Apply the plugin versions the plan settled on, one confirmed change at a time, pinned to an exact version taken from the release history. Never `latest`. Do it after the server step when a plugin targets a newer Kestra, before it when the plan says the old plugin breaks on the new server. Provision plugins the way the install was done (`kestractl` plugin provisioning, image, or chart values), through `installing-instances` when it is available.
 
 ### 2d. Verify
 
@@ -209,7 +209,7 @@ Apply the plugin versions the plan settled on, one confirmed change at a time, p
 
 ## Composition
 
-Prefer these skills when installed. Search the available agent skills by name, install location varies (project or user scope): **kestra-ops** for every kestractl operation (contexts, export, validate, deploy), **kestra-flow** for schema-grounded YAML rewriting, with one override: kestra-flow predates 2.0 (it still suggests `ForEach` and the public schema), so this skill's pattern references win wherever they disagree. **kestra-install** for the mechanical server bump outside the 2.0 jump.
+Prefer these skills when installed. Search the available agent skills by name, install location varies (project or user scope). Only use a match that comes from kestra-io/agent-skills (its description mentions Kestra): without the `kestra:` prefix another source can ship a skill with the same name. **operating-instances** for every kestractl operation (contexts, export, validate, deploy), **authoring-flows** for schema-grounded YAML rewriting, with one override: authoring-flows predates 2.0 (it still suggests `ForEach` and the public schema), so this skill's pattern references win wherever they disagree. **installing-instances** for the mechanical server bump outside the 2.0 jump.
 
 Ground 2.0 rewrites in the live target's own schema: `GET <2.0-host>/api/v1/plugins/schemas/flow` (tenant-less path), the public `api.kestra.io` schema tracks 1.x and validates removed constructs. Standalone fallback: the exact commands inlined in [references/cli-reference.md](references/cli-reference.md).
 

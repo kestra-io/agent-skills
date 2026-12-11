@@ -1,5 +1,5 @@
 ---
-name: migrate-camunda-kestra
+name: migrating-from-camunda
 description: Migrate a Camunda 8 BPMN 2.0 process to a schema-validated Kestra flow. Maps gateways, service and script tasks, call activities, timer, message and error events to Kestra equivalents, and flags constructs with no clean mapping (user tasks, compensation, event sub-processes) instead of dropping them. Use when users want to move off Camunda, convert a .bpmn file to a Kestra flow, or compare a BPMN process with Kestra.
 argument-hint: "<path-to-process.bpmn> [output-dir]"
 compatibility: Requires the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json), or a Kestra instance's own schema. No Kestra instance required for generation.
@@ -212,9 +212,9 @@ Raw YAML in the flow file, with `#` comments for caveats. No invented behavior: 
 └── MIGRATION.md               # mapped, decisions, unsupported, not verified
 ```
 
-## Deploying with kestra-ops
+## Deploying with operating-instances
 
-If the user wants to deploy, use the `kestra-ops` skill. Show the user the target namespace and file list and wait for an explicit yes before any `--override` or deploy. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-camunda-kestra` (telemetry tag only, and keep that name when following kestra-ops). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
+If the user wants to deploy, use the `operating-instances` skill. Show the user the target namespace and file list and wait for an explicit yes before any `--override` or deploy. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrating-from-camunda` (telemetry tag only, and keep that name when following operating-instances). Deploy called flows (Subflow targets) before the flows that call them. Upload namespace files one by one, not as a directory, to avoid `scripts/scripts/` nesting.
 
 ## Example prompts
 

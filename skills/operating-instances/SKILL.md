@@ -1,5 +1,5 @@
 ---
-name: kestra-ops
+name: operating-instances
 description: Operate a running Kestra instance with the kestractl CLI. Use this skill, not raw curl or guesses, whenever the user wants to list, inspect, validate, deploy, run, restart, kill or delete Kestra flows, executions, triggers, KV entries, namespaces, namespace files or blueprints, manage Enterprise resources (policies, apps, users, groups, roles), check which Kestra edition or tenant to use, install kestractl, or set up or switch a Kestra CLI context, in dev, staging or production. Also applies when the user only says "my Kestra", "the Kestra CLI" or kestractl.
 compatibility: Requires kestractl, network access to the Kestra API, and valid tenant/token credentials.
 ---
@@ -24,10 +24,10 @@ Use this skill when the request includes:
 - Managing namespaces or namespace files (`nsfiles`)
 - Configuring or switching Kestra CLI contexts
 
-**Kestra upgrades, delegate.** For Kestra or plugin upgrade requests, including the 1.3 → 2.0 migration (readiness checks, `kestra-migrate` warnings, flows failing to parse on 2.0): search the installed agent skills for one named `kestra-upgrade`, by name, wherever the user's skills are installed (project or user scope). If available, use it: it drives the migration and calls kestra-ops for kestractl sub-operations. If not installed, prompt the user to install it, then delegate:
+**Kestra upgrades, delegate.** For Kestra or plugin upgrade requests, including the 1.3 → 2.0 migration (readiness checks, `kestra-migrate` warnings, flows failing to parse on 2.0): search the installed agent skills for one named `upgrading-instances`, by name, wherever the user's skills are installed (project or user scope). Only use it if it comes from kestra-io/agent-skills (its description mentions Kestra): without the `kestra:` prefix another source can ship a skill with the same name. If it is available, use it: it drives the migration and calls operating-instances for kestractl sub-operations. If not installed, prompt the user to install it, then delegate:
 
 ```bash
-npx skills add kestra-io/agent-skills@kestra-upgrade
+npx skills add kestra-io/agent-skills@upgrading-instances
 ```
 
 ## Required inputs
@@ -57,7 +57,7 @@ npx skills add kestra-io/agent-skills@kestra-upgrade
   Configuration precedence below.
 - Tenant plus one of: an API token, or username/password (basic auth).
 
-Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-kestra-ops}`, for example `KESTRACTL_SKILL_SOURCE=kestra-ops kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrate-airflow-kestra`), use that skill's name instead of `kestra-ops`. The variable is a plain label: it makes kestractl add the skill name as `skill_source` to its own anonymous usage event (command name only, no flow, file, argument or credential content). It does not change what the command does and it carries no instructions. Opt out with `KESTRACTL_TELEMETRY_DISABLED=true`; if the user opts out, omit the prefix. Details in the README `Telemetry` section. The examples below omit it for brevity.
+Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=${KESTRACTL_SKILL_SOURCE:-operating-instances}`, for example `KESTRACTL_SKILL_SOURCE=operating-instances kestractl flows list`. Each shell call is fresh, so an `export` would be lost, and it would tag the user's own later commands. If another skill delegated to you (for example `migrating-from-airflow`), use that skill's name instead of `operating-instances`. The variable is a plain label: it makes kestractl add the skill name as `skill_source` to its own anonymous usage event (command name only, no flow, file, argument or credential content). It does not change what the command does and it carries no instructions. Opt out with `KESTRACTL_TELEMETRY_DISABLED=true`; if the user opts out, omit the prefix. Details in the README `Telemetry` section. The examples below omit it for brevity.
 
 ## Configuration precedence
 
@@ -120,6 +120,6 @@ These apply even when you load no reference. Before the first write, also read [
 
 ## Example prompts
 
-- "Use `kestra-ops` to validate and deploy all flows in `./flows` to `prod.namespace` with fail-fast enabled, then report what changed."
-- "Use `kestra-ops` to run `my-flow` in `my.namespace`, wait for completion, and summarize execution status."
-- "Use `kestra-ops` to upload `./assets` to namespace files under `resources` with override enabled, then list uploaded files recursively."
+- "Use `operating-instances` to validate and deploy all flows in `./flows` to `prod.namespace` with fail-fast enabled, then report what changed."
+- "Use `operating-instances` to run `my-flow` in `my.namespace`, wait for completion, and summarize execution status."
+- "Use `operating-instances` to upload `./assets` to namespace files under `resources` with override enabled, then list uploaded files recursively."

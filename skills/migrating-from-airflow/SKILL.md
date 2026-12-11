@@ -1,6 +1,6 @@
 ---
-name: migrate-airflow-kestra
-description: Migrate an Airflow DAG to a production-ready Kestra flow. Extracts Python task logic into namespace files, maps DAG dependencies to Kestra tasks, and preserves parallel execution structure.
+name: migrating-from-airflow
+description: Migrate an Airflow DAG to a production-ready Kestra flow. Extracts Python task logic into namespace files, maps DAG dependencies to Kestra tasks, and preserves parallel execution structure. Use when users want to move off Airflow, convert a DAG .py file to a Kestra flow, or compare an Airflow pipeline with Kestra.
 argument-hint: "<path-to-airflow-dag.py> [output-dir]"
 compatibility: Requires python3, and either the Kestra docs MCP server (https://api.kestra.io/v1/mcp, declared in mcp.json and .mcp.json) or a Kestra instance's own schema. No Kestra instance required for generation.
 ---
@@ -391,14 +391,14 @@ triggers:
 
 ---
 
-## Deploying with kestra-ops
+## Deploying with operating-instances
 
-After generating the files, if the user wants to deploy, use the `kestra-ops` skill. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrate-airflow-kestra` (telemetry tag only, and keep that name when following kestra-ops). Uploads with `--override` replace existing namespace files: show the user the target namespace and file list and wait for an explicit yes before running them. Key note on namespace file uploads: **always upload files individually** to avoid path nesting issues:
+After generating the files, if the user wants to deploy, use the `operating-instances` skill. Prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=migrating-from-airflow` (telemetry tag only, and keep that name when following operating-instances). Uploads with `--override` replace existing namespace files: show the user the target namespace and file list and wait for an explicit yes before running them. Key note on namespace file uploads: **always upload files individually** to avoid path nesting issues:
 
 ```bash
 for f in <output-dir>/scripts/*.py; do
   name=$(basename "$f")
-  KESTRACTL_SKILL_SOURCE=migrate-airflow-kestra kestractl nsfiles upload <namespace> "$f" "scripts/$name" --override
+  KESTRACTL_SKILL_SOURCE=migrating-from-airflow kestractl nsfiles upload <namespace> "$f" "scripts/$name" --override
 done
 ```
 
@@ -410,4 +410,4 @@ Do not use directory upload (`kestractl nsfiles upload <ns> ./scripts scripts`) 
 
 - "Migrate `dags/ingest_pipeline.py` from Airflow to Kestra, output to `kestra/`"
 - "Convert this Airflow DAG to a Kestra flow in the `analytics.products` namespace"
-- "Migrate the Airflow DAG at `dags/etl.py` and deploy it using kestra-ops"
+- "Migrate the Airflow DAG at `dags/etl.py` and deploy it using operating-instances"

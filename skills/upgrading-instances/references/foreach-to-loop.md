@@ -22,12 +22,20 @@ All four iteration types — `ForEach`, `ForEachItem`, `EachSequential`, `EachPa
 
 | 1.x pattern | 2.0 replacement |
 |---|---|
-| `ForEach` / `EachSequential` / `EachParallel` | `Loop` (same shape; `concurrencyLimit`: 1 = sequential default, N = bounded, 0 = unlimited) |
+| `ForEach` / `EachSequential` / `EachParallel` | `Loop` (same shape; set `concurrencyLimit` explicitly, see below) |
 | `ForEach` + `If`/`Parallel` inside | `Loop` + same flowables — update expressions only |
 | `ForEach` > `AllowFailure` > tasks | `Loop` with `transmitFailed: false`; drop the `AllowFailure` wrapper. Also new: `errors:` (per failed iteration) and `finally:` (once after all iterations) |
 | `ForEachItem` | see the decision below |
 | `subflowOutputs` | declared `outputs: [{id, type, value}]` on the Loop |
 | built-in batch aggregation | compose explicitly after the loop: `Concat` + transform `Aggregate` |
+
+## Concurrency: `Loop` defaults to parallel
+
+`Loop` defaults to `concurrencyLimit: 0` (unlimited parallel), unlike 1.x `ForEach`, which was sequential. Always write the value on the migrated Loop:
+
+- `ForEach` or `EachSequential` with no explicit `concurrencyLimit`: add `concurrencyLimit: 1`. Without it, ordered work (for example a dev, staging, production deploy) runs in parallel and the flow still validates.
+- `ForEach` with an explicit `concurrencyLimit`: keep the same value.
+- `EachParallel`: `concurrencyLimit: 0`, or the bound it had.
 
 ## Post-loop outputs — always ask when the loop's results are consumed downstream
 

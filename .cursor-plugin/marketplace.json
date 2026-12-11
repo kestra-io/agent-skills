@@ -10,7 +10,7 @@
     {
       "name": "kestra",
       "source": "./",
-      "description": "Kestra skills: kestra-flow, kestra-flow-hardening, kestra-ops, kestra-cicd, kestra-install, kestra-upgrade, migrate-airflow-kestra, migrate-camunda-kestra."
+      "description": "Kestra skills: authoring-flows, hardening-flows, operating-instances, setting-up-cicd, installing-instances, upgrading-instances, migrating-from-airflow, migrating-from-camunda."
     }
   ]
 }

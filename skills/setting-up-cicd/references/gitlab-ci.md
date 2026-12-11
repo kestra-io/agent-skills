@@ -4,7 +4,7 @@ No official GitLab component, so this uses raw `kestractl`. Replace every `<PLAC
 
 Each deploy job sets `resource_group` so runs are serialized. A manual production job approved out of order would still deploy its own commit: keep `resource_group` and, for strict ordering, check `$CI_COMMIT_SHA` is still the branch head before deploying.
 
-Find the pinned version in `kestra-ops/scripts/ensure-kestractl.sh` (`DEFAULT_VERSION`). Do not use `latest`.
+Find the pinned version in `operating-instances/scripts/ensure-kestractl.sh` (`DEFAULT_VERSION`). Do not use `latest`.
 
 `.gitlab-ci.yml`
 

@@ -1,6 +1,6 @@
 # Bootstrap and hand off
 
-Run once the server answers on its URL (see `health.md`), on any target. Goal: a first admin identity and a `kestractl` context that `kestra-ops` can use.
+Run once the server answers on its URL (see `health.md`), on any target. Goal: a first admin identity and a `kestractl` context that `operating-instances` can use.
 
 Auth behavior changes between versions and editions. Check the Kestra docs for the installed version before telling the user what to click.
 
@@ -16,7 +16,7 @@ Auth behavior changes between versions and editions. Check the Kestra docs for t
 
 ## 3. Register the context
 
-Pass secrets as variables, not literals. Details and precedence live in `kestra-ops`, do not restate them here.
+Pass secrets as variables, not literals. Details and precedence live in `operating-instances`, do not restate them here.
 
 ```bash
 # token
@@ -31,4 +31,4 @@ Default tenant for OSS is `main`. Ask the user for the EE tenant.
 
 ## 4. Hand off
 
-Check the context works with a read-only call (`kestractl flows list <namespace>`), then say the install is done and continue with the `kestra-ops` skill for flows, executions and namespaces. Do not keep operating from this skill.
+Check the context works with a read-only call (`kestractl flows list <namespace>`), then say the install is done and continue with the `operating-instances` skill for flows, executions and namespaces. Do not keep operating from this skill.

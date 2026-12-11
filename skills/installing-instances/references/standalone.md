@@ -1,10 +1,10 @@
 # Standalone host install
 
-Kestra as a JVM process on a host or VM, no containers. Needs Java 21+ and a running Postgres.
+Kestra as a JVM process on a host or VM, no containers. Needs Java 25+ and a running Postgres.
 
 ## Steps
 
-1. Check prerequisites: `java -version` (21 or newer), Postgres reachable, and a database and user for Kestra. Ask before creating them.
+1. Check prerequisites: `java -version` (25 or newer, Eclipse Temurin 25 works), Postgres reachable, and a database and user for Kestra. Ask before creating them.
 2. Create a service user and folders:
    ```bash
    sudo useradd --system --home /opt/kestra --shell /usr/sbin/nologin kestra
@@ -35,7 +35,7 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 21+ and a run
    sudo systemctl enable --now kestra
    journalctl -u kestra -f
    ```
-8. Run the health checks again, then hand off to `kestra-ops`.
+8. Run the health checks again, then hand off to `operating-instances`.
 
 ## Notes
 

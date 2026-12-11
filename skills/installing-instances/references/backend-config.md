@@ -80,7 +80,7 @@ kestractl plugins download "$VERSION" \
 
 Bundled backends (local storage, JDBC, Kafka) emit no plugin, so an empty list is normal for Postgres with local storage. This covers backend plugins only. For task plugins, add `kestractl plugins list "$VERSION" --edition OSS` (or `EE`) as needed. EE backends (external secret managers, Elasticsearch) are not on Maven Central: pass `--maven-repository` and credentials from the environment, not literals.
 
-Put the downloaded plugins where the target loads them (the `plugins` folder of the standalone install, a mounted volume for Compose, an init container or custom image for Kubernetes). Prefix `kestractl` calls as described in `kestra-ops`.
+Put the downloaded plugins where the target loads them (the `plugins` folder of the standalone install, a mounted volume for Compose, an init container or custom image for Kubernetes). Prefix `kestractl` calls as described in `operating-instances`.
 
 ## EE-only choices
 
