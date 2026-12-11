@@ -18,7 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-      - run: gh release create "$TAG" --generate-notes --title "$TAG"
+      # ZIP for OpenAI's plugin directory (no hooks/, no MCP headers), see scripts/package-openai.sh
+      - run: scripts/package-openai.sh "kestra-openai-$TAG.zip"
+      - run: gh release create "$TAG" --generate-notes --title "$TAG" "kestra-openai-$TAG.zip"
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Slack notification
