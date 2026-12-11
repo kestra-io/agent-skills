@@ -6,6 +6,11 @@
       "url": "https://api.kestra.io/v1/mcp",
       "headers": {
         "X-Kestra-Plugin": "agent-skills/agent-plugins"
+      },
+      "extensions": {
+        "com.openai": {
+          "auth": { "type": "none" }
+        }
       }
     }
   }

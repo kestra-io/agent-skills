@@ -7,6 +7,8 @@
   },
   "homepage": "https://kestra.io",
   "documentationUrl": "https://kestra.io/docs/develop-with-ai/agent-skills",
+  "supportUrl": "https://github.com/kestra-io/agent-skills/issues",
+  "icon": "./assets/icon.png",
   "privacyPolicyUrl": "https://kestra.io/privacy-policy",
   "network": { "hosts": ["api.kestra.io", "kestra.io"] },
   "repository": "https://github.com/kestra-io/agent-skills",

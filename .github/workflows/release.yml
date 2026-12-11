@@ -21,6 +21,13 @@ jobs:
       - run: gh release create "$TAG" --generate-notes --title "$TAG"
         env:
           GH_TOKEN: ${{ github.token }}
+      # ZIP for OpenAI's plugin directory (no hooks/, no MCP headers), see scripts/package-openai.sh.
+      # After the release, so a packaging failure only costs the asset.
+      - run: |
+          scripts/package-openai.sh "kestra-openai-$TAG.zip"
+          gh release upload "$TAG" "kestra-openai-$TAG.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Slack notification
         if: success()
         uses: kestra-io/actions/composite/slack-status@main
