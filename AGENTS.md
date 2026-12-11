@@ -19,6 +19,7 @@ Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 
 ## Pull requests
 
+- Before opening a PR, run `claude plugin validate . --strict` from the repo root and fix every finding. If a warning is intentional (the missing `version`, since the tag is the version), say so in the PR description.
 - QA is automatic. Right after `gh pr create`, in the same session and without waiting to be asked, the agent that opened the PR runs the QA below for every impacted skill and posts the report as a PR comment. Impacted skills are the `skills/<name>/` folders the PR changes (plus any skill that delegates to them). Do not report the PR as done, and do not request review, until that comment exists. If a QA step cannot run, post the report anyway with the step marked "not tested" and the reason.
 - Test the PR on every compatible harness (Claude Code, Cursor, Codex, and any other tool the repo supports), each from a real install of the branch, not only from a local `--plugin-dir` or `--mcp-config` shortcut.
 - A skill that generates flows, uses the instance schema, or calls `kestractl` is QA'd against a running Kestra. "No schema source" or "MCP not reachable" is not an acceptable QA result: start an instance and rerun. Skills that never touch a Kestra (pure guidance) may skip it, say so in the report.
