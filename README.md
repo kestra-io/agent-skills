@@ -129,11 +129,12 @@ Skills were renamed to gerund form. Old install commands such as `npx skills add
 | `kestra-cicd` | `setting-up-cicd` |
 | `kestra-install` | `installing-instances` |
 | `kestra-upgrade` | `upgrading-instances` |
+| `migrate-kestra-2` (merged into `kestra-upgrade`) | `upgrading-instances` |
 | `migrate-airflow-kestra` | `migrating-from-airflow` |
 | `migrate-camunda-kestra` | `migrating-from-camunda` |
 
 ```bash
-npx skills remove kestra-flow kestra-flow-hardening kestra-ops kestra-cicd kestra-install kestra-upgrade migrate-airflow-kestra migrate-camunda-kestra
+npx skills remove kestra-flow kestra-flow-hardening kestra-ops kestra-cicd kestra-install kestra-upgrade migrate-kestra-2 migrate-airflow-kestra migrate-camunda-kestra
 npx skills add kestra-io/agent-skills --skill '*'
 ```
 
