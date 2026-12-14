@@ -30,10 +30,12 @@ Tell the user which tag you installed. The README of that repo is the source for
 The export may hold hostnames, credentials in configuration elements, and business logic. The tool sends content to a language model unless told not to, so the choice of model is the user's:
 
 - Run `kestra-migrate vra run <folder> --no-model` first. Ask the user to check the redaction report and the sanitized copy before any run that uses an external model.
-- A model run prints a call count and a cost and asks to proceed. Pass that question to the user. Do not answer it for them, and do not use `--batch` to skip it.
+- A model run prints a call count and a cost and asks to proceed. Pass that question to the user. Do not answer it for them, and do not use `--batch` on a model run to skip it.
 - Never print or paste values from the export or from `answers.yaml` into chat, commands or reports. Refer to them by file and key.
 
 The output is `kestra-assessment/` inside the export folder. Start from `report/BRIEF.md`, it holds the same brief as the HTML.
+
+A `--no-model` run gives the inventory, call graph, systems and plugin coverage, but no outcome per workflow and no waves: what a workflow does and whether to convert it need a model. Say so to the user, and offer a model run (with its cost) before any conversion. If they decline, stop at the assessment. `--batch` is fine with `--no-model`, since it only skips the estate questions and nothing is billed.
 
 ## Convert
 
