@@ -16,6 +16,7 @@ Every skill is a folder with a `SKILL.md` file in the open [Agent Skills](https:
 | [`upgrading-instances`](skills/upgrading-instances/SKILL.md) | Plan a Kestra or plugin upgrade, then carry it out on your go: flow migration, server upgrade, plugin bumps. Covers Kestra 1.3 to 2.0 |
 | [`migrating-from-airflow`](skills/migrating-from-airflow/SKILL.md) | Convert an Airflow DAG into a Kestra flow |
 | [`migrating-from-camunda`](skills/migrating-from-camunda/SKILL.md) | Convert a Camunda 8 BPMN process into a Kestra flow |
+| [`migrating-from-vra`](skills/migrating-from-vra/SKILL.md) | Assess a vRA / vRO export with the Kestra Migration Assistant, then convert the workflows it marks "convert" |
 
 ## Install
 
@@ -76,6 +77,7 @@ The repo root is also an [Agent Plugins](https://agent-plugins.org) package: `pl
 |---|---|
 | `authoring-flows`, `hardening-flows`, `migrating-from-airflow`, `migrating-from-camunda` | Yes, needs web access |
 | `setting-up-cicd` | Yes, generates pipeline files only |
+| `migrating-from-vra` | No, needs a shell (`uv`, the Migration Assistant) |
 | `operating-instances`, `installing-instances` | No, need a shell (`kestractl`, Docker, kubectl, helm) |
 | `upgrading-instances` | Plan only (no shell). Execution needs a shell |
 
@@ -167,6 +169,7 @@ Opt out of the `kestractl` tag and the hook with `KESTRACTL_TELEMETRY_DISABLED=t
 | Skill | Needs |
 |---|---|
 | `authoring-flows`, `hardening-flows`, `migrating-from-airflow`, `migrating-from-camunda` | The Kestra docs MCP server (`https://api.kestra.io/v1/mcp`, declared in `.mcp.json`, `mcp.json` and `.cursor-plugin/mcp.json`). Skills-only installs (`npx skills add`, Claude.ai zip, manual copy) do not get it: add that server to your tool yourself. No Kestra instance needed. |
+| `migrating-from-vra` | A shell with `uv` and `git` to run the [Kestra Migration Assistant](https://github.com/kestra-io/migration-assistant), plus the Kestra docs MCP server (same as above) to convert flows |
 | `operating-instances` | [`kestractl`](https://kestra.io/docs), network access to your Kestra API, a tenant and token |
 | `installing-instances` | A shell on the target, plus Docker, `kubectl` and `helm`, or Java 25+, depending on the target. `kestractl` for plugins, health smoke test and bootstrap |
 | `upgrading-instances` | The Kestra docs MCP server (same as above). To execute: access to your instance, `kestra-migrate` and `kestractl` when available, Docker or Helm for the server step |
@@ -197,6 +200,10 @@ Use migrating-from-airflow to migrate dags/ingest_pipeline.py from Airflow to Ke
 
 ```text
 Use migrating-from-camunda to migrate processes/order.bpmn from Camunda to Kestra, output to kestra/.
+```
+
+```text
+Use migrating-from-vra to assess exports/acme and convert the workflows it marks convert, output to kestra/.
 ```
 
 ## Skills in detail
@@ -277,6 +284,15 @@ Migrate a Camunda 8 BPMN 2.0 process to a Kestra flow.
 - Flags user tasks, compensation and other constructs with no clean equivalent instead of dropping them
 - Writes a `MIGRATION.md` report; in-flight Camunda instances are not migrated
 - Validates against the Kestra docs MCP server
+
+### migrating-from-vra
+
+Assess a VMware vRA / vRO estate, then convert it to Kestra flows.
+
+- Runs the Kestra Migration Assistant (pinned release, through `uvx`) on an export: inventory, outcome per workflow, wave plan
+- Starts with `--no-model`, shows the cost estimate before any model run and leaves the go-ahead to you
+- Converts the workflows marked "convert" with `authoring-flows`, validated against the live schema
+- Writes a `MIGRATION.md` listing what was converted and why the rest was not
 
 ## Contributing
 
