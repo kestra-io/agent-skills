@@ -169,7 +169,7 @@ Opt out of the `kestractl` tag and the hook with `KESTRACTL_TELEMETRY_DISABLED=t
 | Skill | Needs |
 |---|---|
 | `authoring-flows`, `hardening-flows`, `migrating-from-airflow`, `migrating-from-camunda` | The Kestra docs MCP server (`https://api.kestra.io/v1/mcp`, declared in `.mcp.json`, `mcp.json` and `.cursor-plugin/mcp.json`). Skills-only installs (`npx skills add`, Claude.ai zip, manual copy) do not get it: add that server to your tool yourself. No Kestra instance needed. |
-| `migrating-from-vra` | A shell with `uv` (or `pipx`) and `git` to install the [Kestra Migration Assistant](https://github.com/kestra-io/migration-assistant), plus the Kestra docs MCP server (same as above) to convert flows |
+| `migrating-from-vra` | A shell with `uv` and `git` to run the [Kestra Migration Assistant](https://github.com/kestra-io/migration-assistant), plus the Kestra docs MCP server (same as above) to convert flows |
 | `operating-instances` | [`kestractl`](https://kestra.io/docs), network access to your Kestra API, a tenant and token |
 | `installing-instances` | A shell on the target, plus Docker, `kubectl` and `helm`, or Java 25+, depending on the target. `kestractl` for plugins, health smoke test and bootstrap |
 | `upgrading-instances` | The Kestra docs MCP server (same as above). To execute: access to your instance, `kestra-migrate` and `kestractl` when available, Docker or Helm for the server step |
@@ -289,8 +289,8 @@ Migrate a Camunda 8 BPMN 2.0 process to a Kestra flow.
 
 Assess a VMware vRA / vRO estate, then convert it to Kestra flows.
 
-- Runs the Kestra Migration Assistant (pinned release) on an export: inventory, outcome per workflow, wave plan
-- Starts with `--no-model` and leaves the model and its cost to you
+- Runs the Kestra Migration Assistant (pinned release, through `uvx`) on an export: inventory, outcome per workflow, wave plan
+- Starts with `--no-model`, shows the cost estimate before any model run and leaves the go-ahead to you
 - Converts the workflows marked "convert" with `authoring-flows`, validated against the live schema
 - Writes a `MIGRATION.md` listing what was converted and why the rest was not
 
