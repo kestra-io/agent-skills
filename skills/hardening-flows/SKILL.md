@@ -215,7 +215,3 @@ Do not restate — reuse the `authoring-flows` skill's rules so they don't drift
 - "Review all flows in `./flows/` for resilience gaps and rank them worst-first."
 - "Make this scheduled flow idempotent — it sometimes runs twice." *(idempotency tier judgment)*
 - "Add alerting and an SLA to this business-critical flow."
-
-## Sources
-
-For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).

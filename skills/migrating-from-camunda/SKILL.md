@@ -221,7 +221,3 @@ If the user wants to deploy, use the `operating-instances` skill. Show the user 
 - "Migrate `processes/order-fulfillment.bpmn` from Camunda to Kestra, output to `kestra/`"
 - "Convert this BPMN file to a Kestra flow in the `ops.orders` namespace and tell me what needs a decision"
 - "Which parts of this Camunda process do not map cleanly to Kestra?"
-
-## Sources
-
-For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).

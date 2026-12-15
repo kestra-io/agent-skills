@@ -220,7 +220,3 @@ Ground 2.0 rewrites in the live target's own schema: `GET <2.0-host>/api/v1/plug
 - "Which version of the jdbc plugin works with Kestra 2.0?"
 - "Scan ./flows and migrate what is needed before upgrading."
 - "My flows fail to parse after the 2.0 upgrade."
-
-## Sources
-
-For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).

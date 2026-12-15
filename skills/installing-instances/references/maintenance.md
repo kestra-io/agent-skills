@@ -18,7 +18,7 @@ Ask before changing a running instance. Check the exact config keys and task typ
 
 Executions, logs and internal storage grow without bound. Deploy a scheduled system flow with the purge tasks `PurgeExecutions`, `PurgeLogs`, `PurgeKV` and `PurgeStorage` (the last one deletes orphaned files and defaults to `dryRun: true`). Start conservative and confirm the retention with the user, since a purge deletes data.
 
-Write the flow in `system` namespace with a daily Schedule trigger, ground the task properties in the docs for the installed version (docs MCP), and keep `PurgeExecutions` and `PurgeLogs` to the retention the user confirmed.
+Write the flow in `system` namespace with a daily Schedule trigger, ground the task properties in the docs for the installed version, and keep `PurgeExecutions` and `PurgeLogs` to the retention the user confirmed.
 
 Validate with `kestractl flows validate`, then deploy with `operating-instances`. Purge tasks do not touch the internal queues, which have their own retention settings. Also check the storage backend side: a bucket lifecycle rule or a local disk usage alert.
 

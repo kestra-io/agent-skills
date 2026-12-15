@@ -112,7 +112,3 @@ Apply all generation rules below, then output raw YAML only.
 - "Add a Slack notification task to this existing flow when any task fails."
 - "Generate a flow in namespace `prod.data` that reads from a Postgres table and writes the result to S3."
 - "Debug this flow YAML — it has a trigger variable reference that doesn't exist."
-
-## Sources
-
-For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).
