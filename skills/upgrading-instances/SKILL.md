@@ -154,7 +154,7 @@ Upgrades that do not cross 2.0 skip the flow migration and use the mechanical bu
 CLI mechanics (flags, output parsing, kestractl fallback commands): [references/cli-reference.md](references/cli-reference.md).
 
 1. **Export** the v1.3 flows to a local directory: from Git when it is the source of truth, otherwise from the instance (via `operating-instances` when installed).
-2. **Triage**: `kestra-migrate --check <dir>` classifies every flow as clean, auto-migratable or needing manual work. Then run the **blind-spot greps** from cli-reference: `kestra-migrate` misses `json(` and `pluginDefaults:`, both hard breaks.
+2. **Triage**: `kestra-migrate --check <dir>` classifies every flow as clean, auto-migratable or needing manual work. Then run `scripts/blind-spots.sh <dir>`: `kestra-migrate` misses `json(` and `pluginDefaults:`, both hard breaks (cli-reference, Blind spots).
 3. **Create the ledger** (`migration-ledger.md`, beside the flows), one row per flow:
 
    | flow | state | notes |
@@ -220,3 +220,7 @@ Ground 2.0 rewrites in the live target's own schema: `GET <2.0-host>/api/v1/plug
 - "Which version of the jdbc plugin works with Kestra 2.0?"
 - "Scan ./flows and migrate what is needed before upgrading."
 - "My flows fail to parse after the 2.0 upgrade."
+
+## Sources
+
+For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).

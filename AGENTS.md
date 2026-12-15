@@ -53,3 +53,7 @@ One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every
 These are the types the `main` commit-message ruleset accepts. A bump means: patch for a wording or small skill fix, minor for a new skill or new behavior, major for a skill renamed or removed or a changed install layout.
 
 Put `[skip release]` in the head commit subject to skip a release. Pushing a `v*` tag by hand also runs the release workflow.
+
+## Shared references
+
+`references.md` at the repo root lists the canonical external sources. Skills install one folder at a time, so each skill holds a copy at `references/sources.md`. Edit the root file, then run `scripts/sync-references.sh` (`--check` to verify) and commit the copies.

@@ -30,14 +30,7 @@ kestra-migrate --stay-v1-compatible -o out/ ./flows/   # only rules whose output
 
 ### Blind spots — grep these yourself
 
-`kestra-migrate --check` does **not** detect two hard breaks (verified empirically):
-
-```bash
-grep -rln 'json('            <dir>   # json() Pebble function — removed; fromJson() in 2.0
-grep -rln 'pluginDefaults:'  <dir>   # pluginDefaults block — fails to parse on 2.0
-```
-
-These sweeps target **Kestra flow code — Pebble expressions inside `{{ … }}`**, not embedded language code. Ignore matches from Python/JS/etc. in Script or Commands tasks (e.g. `response.json()`, `json.dumps()`); those are the host language, not the removed Pebble function, and don't need `fromJson()`.
+`kestra-migrate --check` does **not** detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Run `scripts/blind-spots.sh <dir>` from the skill folder: it lists both with file and line, exits 1 on a hit, and counts only Pebble inside `{{ … }}`, not `response.json()` or `json.dumps()` in Script tasks. Check it with `tests/run.sh`.
 
 Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` on directories without `recursive:`, `read(` on ION outputs followed by string operations, Flow triggers relying on `PAUSED` in default states.
 

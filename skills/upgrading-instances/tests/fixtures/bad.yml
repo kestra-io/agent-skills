@@ -1,0 +1,9 @@
+id: bad
+namespace: t
+pluginDefaults:
+  - type: io.kestra.plugin.core.log.Log
+    values: {level: INFO}
+tasks:
+  - id: a
+    type: io.kestra.plugin.core.log.Log
+    message: "{{ json(outputs.x.body).name }}"

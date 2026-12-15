@@ -411,3 +411,7 @@ Do not use directory upload (`kestractl nsfiles upload <ns> ./scripts scripts`) 
 - "Migrate `dags/ingest_pipeline.py` from Airflow to Kestra, output to `kestra/`"
 - "Convert this Airflow DAG to a Kestra flow in the `analytics.products` namespace"
 - "Migrate the Airflow DAG at `dags/etl.py` and deploy it using operating-instances"
+
+## Sources
+
+For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).

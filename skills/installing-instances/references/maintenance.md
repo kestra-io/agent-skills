@@ -18,28 +18,9 @@ Ask before changing a running instance. Check the exact config keys and task typ
 
 Executions, logs and internal storage grow without bound. Deploy a scheduled system flow with the purge tasks `PurgeExecutions`, `PurgeLogs`, `PurgeKV` and `PurgeStorage` (the last one deletes orphaned files and defaults to `dryRun: true`). Start conservative and confirm the retention with the user, since a purge deletes data.
 
-```yaml
-id: purge
-namespace: system
-description: Purge executions and logs older than 30 days, run daily.
+Write the flow in `system` namespace with a daily Schedule trigger, ground the task properties in the docs for the installed version (docs MCP), and keep `PurgeExecutions` and `PurgeLogs` to the retention the user confirmed.
 
-tasks:
-  - id: purge_executions
-    type: io.kestra.plugin.core.execution.PurgeExecutions
-    endDate: "{{ now() | dateAdd(-30, 'DAYS') }}"
-    purgeLog: false
-
-  - id: purge_logs
-    type: io.kestra.plugin.core.log.PurgeLogs
-    endDate: "{{ now() | dateAdd(-30, 'DAYS') }}"
-
-triggers:
-  - id: daily
-    type: io.kestra.plugin.core.trigger.Schedule
-    cron: "@daily"
-```
-
-Check the task properties for the installed version in the docs, validate with `kestractl flows validate`, then deploy with `operating-instances`. Purge tasks do not touch the internal queues, which have their own retention settings. Also check the storage backend side: a bucket lifecycle rule or a local disk usage alert.
+Validate with `kestractl flows validate`, then deploy with `operating-instances`. Purge tasks do not touch the internal queues, which have their own retention settings. Also check the storage backend side: a bucket lifecycle rule or a local disk usage alert.
 
 ## Resource cleanup
 

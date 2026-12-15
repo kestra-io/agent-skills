@@ -65,3 +65,7 @@ When the instance is reachable, switch to the `operating-instances` skill for co
 ```bash
 npx skills add kestra-io/agent-skills@operating-instances
 ```
+
+## Sources
+
+For anything the skill does not cover, search the Kestra docs through the docs MCP server before answering from memory. Canonical links: [references/sources.md](references/sources.md).
