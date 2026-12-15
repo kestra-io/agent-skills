@@ -55,3 +55,5 @@ Default to the raw `kestractl` template (checksum-verified install). The three o
 ## Security note
 
 External sources used by the templates: the `kestra-io/kestractl` GitHub release (binary plus `checksums.txt`, verified before use). The opt-in GitHub actions are pinned by commit SHA but install `kestractl` through the upstream installer script from `main` at runtime, which is unpinned and not checksum-verified. The downloaded binary is data until its checksum matches (raw templates).
+
+For anything this skill does not cover, search the Kestra docs through the docs MCP server before answering from memory.
