@@ -125,7 +125,7 @@ Apply all rules below. Write the flow to `<output-dir>/flow.yaml`.
 
 ### Task structure: the list marker (`-`) goes on the `id` line, `type` on the next line
 
-Kestra tooling and the schema checks here expect this layout, and a dash on another property makes flows fail validation. Every task block in `tasks:` (including nested tasks inside `Parallel`) follows this pattern:
+This is the layout of every Kestra docs example, and keeping it makes generated flows easy to diff and review. Every task block in `tasks:` (including nested tasks inside `Parallel`) follows this pattern:
 
 1. The YAML sequence dash (`-`) goes on the **`id:`** line — never on `type:` or any other property.
 2. **`type:`** is always the second line, indented to align with `id:` (no dash).
