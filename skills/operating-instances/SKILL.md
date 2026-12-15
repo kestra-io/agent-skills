@@ -123,5 +123,3 @@ These apply even when you load no reference. Before the first write, also read [
 - "Use `operating-instances` to validate and deploy all flows in `./flows` to `prod.namespace` with fail-fast enabled, then report what changed."
 - "Use `operating-instances` to run `my-flow` in `my.namespace`, wait for completion, and summarize execution status."
 - "Use `operating-instances` to upload `./assets` to namespace files under `resources` with override enabled, then list uploaded files recursively."
-
-For anything this skill does not cover, search the Kestra docs through the docs MCP server before answering from memory.

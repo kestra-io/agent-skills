@@ -44,5 +44,3 @@ For every other outcome, do not generate a flow silently. Wrappers, near-duplica
 - Each converted flow validates against the schema and holds no literal secret or environment-specific value.
 - A `MIGRATION.md` next to the flows lists, per workflow, its outcome, the flow file or the reason none was written, the secrets and KV keys to create, and the open questions from the brief.
 - The user has been told which assessment tag ran, whether a model was used and what it cost, and what was not tested.
-
-For anything this skill does not cover, search the Kestra docs through the docs MCP server before answering from memory.
