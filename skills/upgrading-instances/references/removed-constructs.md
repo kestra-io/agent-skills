@@ -6,9 +6,7 @@ For each, present the alternative with its doc link; implement on confirmation o
 
 | Removed | Alternative |
 |---|---|
-| `core.execution.Count` | KV Store counters or custom logic |
-| `core.execution.Resume` | manipulate execution states via the SDK/API |
-| `core.trigger.Toggle` | enable/disable triggers via the API or SDK |
+| `core.execution.Count`, `core.execution.Resume`, `core.trigger.Toggle` | the equivalent task in `plugin-kestra` (`io.kestra.plugin.kestra.*`, for example `kestra.executions.Count` with `namespaces` and `flowId`). The CLI warning still says "KV Store or custom logic", the 2.0 guide index lists the plugin-kestra replacements. These tasks need SDK authentication (see below). `log.Fetch` is renamed by the CLI |
 | Listeners | separate flows with Flow triggers (`dependsOn` the listened flow) |
 | `git.Push` | `git.SyncFlows` or Git API tasks |
 | `scripts.nashorn.Eval` / `FileTransform` | GraalVM: `io.kestra.plugin.graalvm.js.Eval` / `graalvm.js.FileTransform` (jython → `graalvm.python.*`) |
@@ -31,6 +29,10 @@ For each, present the alternative with its doc link; implement on confirmation o
 
 Guide pages live under `https://kestra.io/docs/migration-guide/v2.0.0/`.
 
+## SDK authentication
+
+Tasks that call the Kestra API (`io.kestra.plugin.kestra.*`, `git.SyncFlows`, `git.NamespaceSync`, `git.SyncNamespaceFiles`, the AI `KestraFlow` tool) need credentials on 2.0, and fail with 401 without them. Options, in order: EE namespace or tenant default credentials, the `kestra.tasks.sdk.authentication` server config (OSS with basic auth derives it automatically), or an inline `auth` block using `secret()`. In split worker and webserver deployments set the webserver `url`, or the task targets the worker's own host. Guide: `https://kestra.io/docs/migration-guide/v2.0.0/sdk-authentication`.
+
 ## Smoke-test checklist (append to the ledger for 2d. Verify)
 
 Silent behavior changes that parse fine and only show up at runtime:
@@ -39,5 +41,6 @@ Silent behavior changes that parse fine and only show up at runtime:
 - [ ] Expressions reading ION outputs produce correct values (`fromIon` wrapping)
 - [ ] Flow triggers that depended on `PAUSED` upstream states declare it explicitly
 - [ ] Migrated Flow triggers (`dependsOn`) gate correctly — controlled probe: run ONE upstream (assert no fire), then all upstreams inside the window (assert exactly one fire), then an unrelated flow in the namespace (assert no fire). If gating is not enforced — observed on a 2.0.0-SNAPSHOT build firing on every namespace flow completion — disable the trigger, record the accepted risk in the ledger, and report the bug upstream
+- [ ] Tasks that call the Kestra API authenticate (SDK authentication) and the secrets they use exist on 2.0
 - [ ] Multi-flow trigger consumers read `trigger.outputs.<flowId>.<key>` (scoped shape)
 - [ ] EE: auto-migrated Policies reviewed; `USER: IMPERSONATE` re-granted where needed
