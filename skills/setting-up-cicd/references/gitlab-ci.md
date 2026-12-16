@@ -6,6 +6,8 @@ Each deploy job sets `resource_group` so runs are serialized. A manual productio
 
 Use the pinned version from the Prerequisites of the `operating-instances` skill. Do not use `latest`.
 
+Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names.
+
 `.gitlab-ci.yml`
 
 ```yaml
@@ -16,13 +18,7 @@ variables:
   FLOWS_DIR: "<FLOWS_DIR>"                   # e.g. flows
 
 .install_kestractl: &install_kestractl
-  - apk add --no-cache curl
-  - asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-  - base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-  - curl -fsSL -o "$asset" "$base/$asset"
-  - curl -fsSL -o checksums.txt "$base/checksums.txt"
-  - grep " ${asset}\$" checksums.txt | sha256sum -c -
-  - install -m 0755 "$asset" /usr/local/bin/kestractl
+  - <INSTALL_KESTRACTL>   # pinned $KESTRACTL_VERSION, sha256 verified, on PATH
 
 validate:
   stage: validate

@@ -15,8 +15,7 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 25+ and a run
    ```bash
    VERSION=<version without v, from the docs or the latest release>
    cd /opt/kestra
-   sudo curl -fLO https://github.com/kestra-io/kestra/releases/download/v${VERSION}/kestra-${VERSION}
-   sudo curl -fLO https://github.com/kestra-io/kestra/releases/download/v${VERSION}/checksums_sha256.txt
+   # download kestra-${VERSION} and checksums_sha256.txt from the v${VERSION} release of kestra-io/kestra into /opt/kestra
    grep " kestra-${VERSION}$" checksums_sha256.txt | sha256sum -c -
    sudo mv kestra-${VERSION} kestra.jar && sudo chown kestra:kestra kestra.jar
    ```

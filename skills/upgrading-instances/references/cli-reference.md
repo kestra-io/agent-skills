@@ -59,11 +59,8 @@ kestractl flows deploy v2-flows/ --override                                 # --
 **Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. Two safe ways:
 
 ```bash
-# API token: set it for that command only
-KESTRACTL_TOKEN="$V2_TOKEN" kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
-
-# Basic auth: env vars for that command only, no secret on the command line
-KESTRACTL_HOST=https://v2.example KESTRACTL_TENANT=main KESTRACTL_USERNAME="$V2_USER" KESTRACTL_PASSWORD="$V2_PASSWORD" kestractl flows validate v2-flows/ --output json
+# the user exports KESTRACTL_TOKEN (or KESTRACTL_USERNAME and KESTRACTL_PASSWORD) in the shell dedicated to that instance
+kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
 
 # Or one config file per instance: create it by hand (chmod 600), `kestractl config add` ignores --config and would write ~/.kestractl/config.yaml
 kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
@@ -85,7 +82,7 @@ kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON
 ```
 
-Raw-API fallbacks (basic auth through a `chmod 600` netrc file; for an API token use `-H "Authorization: Bearer $KESTRACTL_TOKEN"` instead of `--netrc-file`; never a literal credential; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
+Raw-API fallbacks (basic auth through a `chmod 600` netrc file; for an API token use an `Authorization: Bearer` header from a `chmod 600` curl config file instead of `--netrc-file`; never a literal credential; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
 
 ```bash
 curl --netrc-file ~/.kestra.netrc -X POST "<host>/api/v1/<tenant>/executions/<namespace>/<flow>" -H 'Content-Type: multipart/form-data' [-F <input>=<value>]

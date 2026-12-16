@@ -1,5 +1,10 @@
-# EE only. Elasticsearch repository plus Kafka queue, for high throughput. Needs a license, see ../ee.md. Check keys against the docs for your version.
-# Usage: create .env (see ../docker-compose.md, Env file variables) with chmod 600, then: docker compose -f elasticsearch-kafka.yml up -d
+# elasticsearch-redis
+
+EE only. Elasticsearch repository plus Redis queue. The Kestra docs pair Elasticsearch with Kafka, not Redis: prefer elasticsearch-kafka.yml and confirm with Kestra before using this one. Postgres keeps core metadata. Needs a license, see ../ee.md. Check keys against the docs for your version.
+
+Save the block as `docker-compose.yml` next to the `.env` file (variables in `../docker-compose.md`), then `docker compose config -q` and `docker compose up -d`.
+
+```yaml
 services:
   postgres:
     image: postgres:17
@@ -29,24 +34,16 @@ services:
       timeout: 5s
       retries: 30
 
-  kafka:
-    image: apache/kafka:3.9.0
-    environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    volumes:
-      - kafka-data:/var/lib/kafka/data
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 10s
-      retries: 30
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
 
   kestra:
     image: registry.kestra.io/docker/kestra-ee:${KESTRA_VERSION:?set in .env}
@@ -56,7 +53,7 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
-      kafka:
+      redis:
         condition: service_healthy
     ports:
       - "${KESTRA_BIND:-127.0.0.1}:${KESTRA_HTTP_PORT:-8080}:8080"
@@ -91,11 +88,9 @@ services:
             client:
               http-hosts: http://elasticsearch:9200
           queue:
-            type: kafka
-          kafka:
-            client:
-              properties:
-                bootstrap.servers: kafka:9092
+            type: redis
+            redis:
+              uri: redis://:${REDIS_PASSWORD}@redis:6379
           storage:
             type: local
             local:
@@ -107,6 +102,6 @@ services:
 
 volumes:
   es-data:
-  kafka-data:
   postgres-data:
   kestra-data:
+```

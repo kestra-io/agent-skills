@@ -1,5 +1,10 @@
-# Fewest moving parts. Postgres is repository and queue. OSS and EE.
-# Usage: create .env (see ../docker-compose.md, Env file variables) with chmod 600, then: docker compose -f jdbc-postgres.yml up -d
+# jdbc-postgres-redis
+
+EE only (Redis queue is Enterprise, OSS fails at startup with a missing queue bean). Postgres repository plus Redis queue. Needs a license, see ../ee.md. Not run against a license: check keys against the docs.
+
+Save the block as `docker-compose.yml` next to the `.env` file (variables in `../docker-compose.md`), then `docker compose config -q` and `docker compose up -d`.
+
+```yaml
 services:
   postgres:
     image: postgres:17
@@ -15,11 +20,24 @@ services:
       timeout: 5s
       retries: 20
 
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
   kestra:
-    image: kestra/kestra:${KESTRA_VERSION:?set in .env}
+    image: registry.kestra.io/docker/kestra-ee:${KESTRA_VERSION:?set in .env}
     command: server standalone
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "${KESTRA_BIND:-127.0.0.1}:${KESTRA_HTTP_PORT:-8080}:8080"
@@ -39,6 +57,11 @@ services:
             username: kestra
             password: ${POSTGRES_PASSWORD}
         kestra:
+          ee:
+            license:
+              id: ${KESTRA_EE_LICENSE_ID:?set in .env}
+              fingerprint: ${KESTRA_EE_LICENSE_FINGERPRINT:?set in .env}
+              key: ${KESTRA_EE_LICENSE_KEY:?set in .env}
           server:
             basicAuth:
               username: ${KESTRA_ADMIN_EMAIL:?set in .env}
@@ -46,7 +69,9 @@ services:
           repository:
             type: postgres
           queue:
-            type: postgres
+            type: redis
+            redis:
+              uri: redis://:${REDIS_PASSWORD}@redis:6379
           storage:
             type: local
             local:
@@ -59,3 +84,4 @@ services:
 volumes:
   postgres-data:
   kestra-data:
+```
