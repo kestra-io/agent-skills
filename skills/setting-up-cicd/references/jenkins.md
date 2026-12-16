@@ -18,7 +18,7 @@ For OSS, use `KESTRACTL_USERNAME` and `KESTRACTL_PASSWORD` credentials instead o
 
 `Jenkinsfile` (multibranch, validate only)
 
-Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names.
+Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names. Check only the asset's own line: `grep " <asset>$" checksums.txt | sha256sum -c -`. The Jenkins templates below call `$WORKSPACE/bin/kestractl`, so install into `$WORKSPACE/bin` in the same stage as each use: a `PATH` change does not survive between `sh` steps.
 
 ```groovy
 pipeline {

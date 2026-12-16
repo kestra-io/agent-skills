@@ -43,7 +43,7 @@ with skills.sh, adding `kestra-io/agent-skills@upgrading-instances` (command in 
   or older, tell the user and get an explicit OK before installing:
   1. Download `kestractl_<version>_<os>_<arch>.tar.gz` and `checksums.txt` from the
      `kestra-io/kestractl` GitHub release tag `v<version>` (the tag has a `v` prefix, the file names do not; HTTPS, never `latest`).
-  2. Verify the archive against `checksums.txt` (`sha256sum -c` or `shasum -a 256 -c`). Stop on a mismatch.
+  2. Verify the archive against its own line of `checksums.txt`, which lists every asset of the release: `grep " <archive>$" checksums.txt | sha256sum -c -` (`shasum -a 256 -c -` on macOS). Stop if the line is missing or the check fails.
   3. Extract the binary into `~/.local/bin` (or a directory the user names), `chmod +x`. Never a system
      path, never `sudo`, never the project's `curl | bash` installer. Tell the user if the directory is not on `PATH`.
   4. Run `kestractl version` again and put the resolved version in the ops report.

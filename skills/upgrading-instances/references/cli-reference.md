@@ -36,11 +36,11 @@ Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble
 d=<flows-dir>
 grep -rnE --include='*.yml' --include='*.yaml' '(\{\{|\{%)([^}]*[^A-Za-z0-9_.])?json\(' "$d"
 grep -rnE --include='*.yml' --include='*.yaml' '^[[:space:]]*"?pluginDefaults"?[[:space:]]*:' "$d"
-# expressions where json( sits on a later line than the {{ or {%
-grep -rlPz --include='*.yml' --include='*.yaml' '(?s)(\{\{|\{%)(?:(?!\}\}|%\}).)*?(?<![A-Za-z0-9_.])json\(' "$d"
+# expressions where json( sits on a later line than the {{ or {% (perl ships on Linux and macOS, BSD grep has no -P)
+find "$d" -type f \( -name '*.yml' -o -name '*.yaml' \) -exec perl -0777 -ne 'print "$ARGV\n" if /(\{\{|\{%)(?:(?!\}\}|%\}).)*?(?<![A-Za-z0-9_.])json\(/s; close ARGV' {} +
 ```
 
-A grep exit of 1 means no match, 2 means it could not scan (bad path): never read 2 as clean. Confirm the directory holds at least one `.yml` or `.yaml` file first.
+A grep exit of 1 means no match, 2 means it could not scan (bad path): never read 2 as clean. The `find` line prints the files that hit and exits 0 either way, so run it only on a directory that passed that check. Confirm the directory holds at least one `.yml` or `.yaml` file first.
 
 Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` on directories without `recursive:`, `read(` on ION outputs followed by string operations, Flow triggers relying on `PAUSED` in default states.
 
@@ -56,15 +56,14 @@ kestractl flows validate v2-flows/ --output json                            # se
 kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error. Overwrites: confirm with the user first
 ```
 
-**Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. Two safe ways:
+**Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. The safe way is one config file per instance, created by the user (`chmod 600`), selected per command with `--config`. Credentials stay in the file, never on the command line, and a token for one instance cannot reach another. `kestractl config add` ignores `--config` and would write `~/.kestractl/config.yaml`, so the file is written by hand.
 
 ```bash
-# the user exports KESTRACTL_TOKEN (or KESTRACTL_USERNAME and KESTRACTL_PASSWORD) in the shell dedicated to that instance
-kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
-
-# Or one config file per instance: create it by hand (chmod 600), `kestractl config add` ignores --config and would write ~/.kestractl/config.yaml
+kestractl --config ~/.kestractl/v1.yaml flows export --namespace <ns> --output-file flows.zip
 kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 ```
+
+Do not rely on an exported `KESTRACTL_TOKEN` or `KESTRACTL_USERNAME`/`KESTRACTL_PASSWORD` in the agent's shell when two instances are live: every command inherits it, including the ones aimed at the other host. Unset them first.
 
 `validate --output json` returns per-flow `{file_path, flow_id, success, constraints[]}`; exit 1 when any flow fails but stdout stays parseable (empty stdout = auth/host error).
 
