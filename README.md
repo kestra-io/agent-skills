@@ -161,9 +161,9 @@ Two anonymous signals measure skill adoption. All are metadata only: no prompt, 
 | Signal | When | What is sent |
 |---|---|---|
 | `kestractl` tag | A skill runs `kestractl` | The skill prefixes the call with `KESTRACTL_SKILL_SOURCE=<skill>`; kestractl adds it as `skill_source` to its `cli_command_executed` event |
-| MCP header | The plugin calls the Kestra docs MCP server | Header `X-Kestra-Plugin: agent-skills/<harness>` on each request. Plugin installs only |
+| MCP header | The plugin calls the Kestra docs MCP server | Header `X-Kestra-Plugin: agent-skills/<harness>` on each request. Claude Code and Cursor plugin installs only |
 
-Opt out of the `kestractl` tag with `KESTRACTL_TELEMETRY_DISABLED=true`. The header cannot be disabled by a variable: remove the `headers` entry from `.mcp.json` (Claude Code), `mcp.json` (Codex, Agent Plugins) or `.cursor-plugin/mcp.json` (Cursor) in your install, or add the MCP server yourself.
+Opt out of the `kestractl` tag with `KESTRACTL_TELEMETRY_DISABLED=true`. The header cannot be disabled by a variable: remove the `headers` entry from `.mcp.json` (Claude Code) or `.cursor-plugin/mcp.json` (Cursor) in your install, or add the MCP server yourself.
 
 ## Requirements
 
