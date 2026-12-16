@@ -10,9 +10,22 @@
   "supportUrl": "https://github.com/kestra-io/agent-skills/issues",
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://kestra.io/privacy-policy",
-  "network": { "hosts": ["api.kestra.io", "kestra.io"] },
+  "network": {
+    "hosts": [
+      "api.kestra.io",
+      "kestra.io"
+    ]
+  },
   "repository": "https://github.com/kestra-io/agent-skills",
   "license": "Apache-2.0",
-  "keywords": ["kestra", "orchestration", "workflows", "data-engineering", "airflow-migration", "skills"],
-  "skills": "./skills/"
+  "keywords": [
+    "kestra",
+    "orchestration",
+    "workflows",
+    "data-engineering",
+    "airflow-migration",
+    "skills"
+  ],
+  "skills": "./skills/",
+  "version": "2.2.2"
 }
