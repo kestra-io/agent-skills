@@ -3,7 +3,7 @@ name: Bump Version
 # On every PR to main: compute the next semver from the latest tag and the PR (title first, then its
 # commits), and commit it into the manifests on the PR branch. main is protected, so the bump has to
 # land through the PR; auto-tag.yml then tags whatever version main carries.
-# Bump rules: see .github/scripts/next-version.sh and CONTRIBUTING.md. [skip release] in the title skips.
+# Bump rules: see CONTRIBUTING.md (Releasing). [skip release] in the title skips.
 # Re-run by pushing or "Update branch" if another PR merged first (the version is then recomputed).
 on:
   pull_request:
@@ -32,9 +32,53 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          next_version() {
+            if [ -z "$latest" ]; then echo "v1.0.0"; return 0; fi
+            printf '%s' "$latest" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-.+)?$' \
+              || { echo "Base tag $latest is not vX.Y.Z[-prerelease]" >&2; return 1; }
+            rank() { case "$1" in none) echo 0 ;; patch) echo 1 ;; minor) echo 2 ;; *) echo 3 ;; esac; }
+            bump=none; skip=0; i=0
+            while IFS= read -r -d '' rec; do
+              subj=$(printf '%s' "$rec" | sed -n '/./{p;q;}')
+              if [ "$i" -eq 0 ] && { printf '%s' "$subj" | grep -qF '[skip release]' \
+                   || printf '%s' "$rec" | grep -qE '^[[:space:]]*\[skip release\][[:space:]]*$'; }; then skip=1; fi
+              i=$((i + 1))
+              this=none
+              if printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!?:[[:space:]]'; then
+                type=$(printf '%s' "$subj" | sed -E 's/^([a-z]+).*/\1/')
+                scope=$(printf '%s' "$subj" | sed -nE 's/^[a-z]+\(([^)]*)\).*/\1/p')
+                case "$type" in
+                  feat) this=minor ;;
+                  fix|perf|build|refactor) this=patch ;;
+                  chore) [ "$scope" = deps ] && this=patch ;;
+                esac
+                printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!:' && this=major
+                # BREAKING CHANGE counts only in the last paragraph (the footer), and only on a commit that already bumps
+                if [ "$this" != none ]; then
+                  printf '%s\n' "$rec" | awk 'BEGIN{RS=""} END{print}' | grep -qE '^BREAKING[ -]CHANGE:' && this=major
+                fi
+              fi
+              [ "$(rank "$this")" -gt "$(rank "$bump")" ] && bump=$this
+            done
+            if [ "$skip" -eq 1 ] || [ "$bump" = none ]; then return 0; fi
+            core=${latest#v}; core=${core%%-*}
+            IFS=. read -r maj min pat <<< "$core"
+            case "$latest" in
+              *-*)
+                n=$(printf '%s' "${latest#*-}" | sed -nE 's/^rc\.?([0-9]+)$/\1/p')
+                [ -n "$n" ] || { echo "Unrecognised prerelease tag $latest, tag GA by hand" >&2; return 1; }
+                echo "v$core-rc.$((n + 1))" ;;
+              *)
+                case "$bump" in
+                  major) echo "v$((maj + 1)).0.0" ;;
+                  minor) echo "v$maj.$((min + 1)).0" ;;
+                  patch) echo "v$maj.$min.$((pat + 1))" ;;
+                esac ;;
+            esac
+          }
           latest=$(git -c versionsort.suffix=-rc tag --list 'v*' --sort=-v:refname | head -n1)
           { printf '%s\0' "$TITLE"; git log -z --format=%B "$BASE..HEAD"; } > "$RUNNER_TEMP/commits"
-          next=$(.github/scripts/next-version.sh "$latest" < "$RUNNER_TEMP/commits")
+          next=$(next_version < "$RUNNER_TEMP/commits")
           if [ -z "$next" ]; then echo "No release due." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           v=${next#v}
           for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .cursor-plugin/plugin.json .cursor-plugin/marketplace.json plugin.json; do

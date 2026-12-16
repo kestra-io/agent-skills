@@ -44,6 +44,8 @@ The public page for these skills lives in [kestra-io/docs](https://github.com/ke
 
 One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every PR, `.github/workflows/bump-version.yml` computes the next version from the PR title and its conventional commit subjects since the last tag (highest bump wins) and commits it into the manifests on the PR branch. On every push to `main`, `.github/workflows/auto-tag.yml` tags the manifest version and publishes a GitHub release. Slack is notified of the release or its failure. If another PR merges first, update your branch so the bump is recomputed. Use a `fix:`, `feat:` or `!` PR title for a squash merge, since the title is what counts.
 
+CI sets the version, never edit it by hand. It lives in `.claude-plugin/plugin.json` and `marketplace.json` (Claude Code), `.cursor-plugin/plugin.json` and `marketplace.json` (Cursor), and the root `plugin.json` (Codex, ChatGPT). A new manifest with a version field must be added to the `for f in ...` loop in `bump-version.yml` in the same PR, or it drifts from the tag.
+
 | commit | bump |
 | --- | --- |
 | `BREAKING CHANGE:` footer | major |
