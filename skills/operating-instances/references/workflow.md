@@ -7,8 +7,7 @@ signatures come from `kestractl <group> <command> --help` (see Command discovery
 ## Standard workflow
 
 1. Confirm `kestractl` is present and meets the minimum version, run
-   [`../scripts/ensure-kestractl.sh`](../scripts/ensure-kestractl.sh) (dry-run;
-   installs only with `--install`). Note the resolved version for the report.
+   `kestractl version`; install or upgrade only as described in Prerequisites of `SKILL.md`. Note the resolved version for the report.
 2. Resolve and confirm the target context (host, tenant, context name) and the
    **Kestra edition** (OSS / EE), see Edition awareness below.
 3. Run read-only discovery first (`list` / `get` / `search*`).

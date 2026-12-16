@@ -14,7 +14,7 @@ loaded on demand, pull in only what the current request needs:
 | Load when the request involves | Reference |
 |--------------------------------|-----------|
 | Deciding *how* to run an operation, edition (OSS/EE) awareness, per-group decision notes, discovery vs. write ordering, `--wait` vs. poll, `*-by-query` vs. loop, revision-awareness, failure handling, guardrails, and the ops report format | [`references/workflow.md`](references/workflow.md) |
-| `kestractl` is missing, or older than this skill expects | [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh), dry-run check + on-request install/upgrade |
+| `kestractl` is missing, or older than this skill expects | Prerequisites below |
 
 ## When to use
 
@@ -40,18 +40,18 @@ npx skills add kestra-io/agent-skills@upgrading-instances
 
 ## Prerequisites
 
-- **`kestractl` present and current.** Run [`scripts/ensure-kestractl.sh`](scripts/ensure-kestractl.sh)
-  first, it is a no-op if `kestractl` is on `PATH` and meets the minimum version
-  (`3.0.0`). If it reports missing or stale:
-  1. Show the user the printed **PLAN** (install dir `~/.local/bin`). Get an explicit OK.
-  2. Re-run with `--install`. The script downloads the
-     pinned kestractl release from GitHub over HTTPS and verifies its sha256 against the
-     release `checksums.txt` before installing. No remote script is piped to a shell.
-     Never a system path, never `sudo`.
-     Security note: the only external source is the `kestra-io/kestractl` GitHub release
-     (HTTPS, version pinned in the script). The downloaded file is data until the checksum
-     matches; the user approves the PLAN before anything is installed.
-  3. Surface the resolved `kestractl` version in the ops report.
+- **`kestractl` present and current.** Run `kestractl version` (not `--version`). Minimum `3.0.0`; the
+  pinned release for new installs is `3.15.0`, bump it here when a newer release is vetted. If it is missing
+  or older, tell the user and get an explicit OK before installing:
+  1. Download `kestractl_<version>_<os>_<arch>.tar.gz` and `checksums.txt` from the
+     `kestra-io/kestractl` GitHub release `<version>` (HTTPS, never `latest`).
+  2. Verify the archive against `checksums.txt` (`sha256sum -c` or `shasum -a 256 -c`). Stop on a mismatch.
+  3. Extract the binary into `~/.local/bin` (or a directory the user names), `chmod +x`. Never a system
+     path, never `sudo`, never the project's `curl | bash` installer. Tell the user if the directory is not on `PATH`.
+  4. Run `kestractl version` again and put the resolved version in the ops report.
+
+  Security note: the only external source is the `kestra-io/kestractl` release. The download is data until
+  the checksum matches.
 - **A connection context.** After a fresh install, or when none exists, **ask** the user
   whether to add one (don't assume). Credentials go through env vars, see
   Configuration precedence below.
@@ -80,11 +80,9 @@ The tenant is not always `main`. A 403 or `Unknown tenant` on every call means t
 
 `--config <file>` makes every command read that file, but `kestractl config add` ignores it and always writes `~/.kestractl/config.yaml`. So a separate config file must be created by hand (`chmod 600`), and `config add` cannot fill it. To keep a throwaway context out of the user's config, use the env vars above instead.
 
-Alternative: a saved context. Pass the secret as a variable, not a literal, and restrict the file:
+Alternative: a saved context. `kestractl config add <name> <host> <tenant> --token ...` puts the token on the command line, so the user runs it in their own terminal, the agent does not. Then restrict the file:
 
 ```bash
-kestractl config add dev http://localhost:8080 main --token "$DEV_TOKEN"
-kestractl config add prod https://prod.kestra.io production --token "$PROD_TOKEN"
 chmod 600 ~/.kestractl/config.yaml
 kestractl config use dev
 kestractl config show   # lists contexts, hosts and tenants, marks the active one with *, never prints tokens

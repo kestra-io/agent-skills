@@ -21,10 +21,12 @@ jobs:
       - run: gh release create "$TAG" --generate-notes --title "$TAG"
         env:
           GH_TOKEN: ${{ github.token }}
-      # ZIP for OpenAI's plugin directory (no hooks/, no MCP headers), see scripts/package-openai.sh.
+      # ZIP for OpenAI's plugin directory: the repo without the other harnesses' manifests and the dev files.
       # After the release, so a packaging failure only costs the asset.
       - run: |
-          scripts/package-openai.sh "kestra-openai-$TAG.zip"
+          git archive --format=zip -o "kestra-openai-$TAG.zip" HEAD \
+            ':(exclude).claude-plugin' ':(exclude).cursor-plugin' ':(exclude).github' \
+            ':(exclude).mcp.json' ':(exclude)CONTRIBUTING.md' ':(exclude)docs'
           gh release upload "$TAG" "kestra-openai-$TAG.zip"
         env:
           GH_TOKEN: ${{ github.token }}

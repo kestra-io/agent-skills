@@ -30,18 +30,27 @@ kestra-migrate --stay-v1-compatible -o out/ ./flows/   # only rules whose output
 
 ### Blind spots — grep these yourself
 
-Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so run `<skill-dir>/scripts/blind-spots.sh <flows-dir>` as a cross-check, by absolute path with an absolute flows directory. It lists both with file and line, exits 1 on a hit and 2 when it cannot scan (a bad path is not a clean result). It counts only Pebble inside `{{ … }}` and `{% … %}`, not `response.json()` or `json.dumps()` in Script tasks. Multi-line expressions are listed by file only. Its tests live in the repo at `tests/upgrading-instances/run.sh`, not in the installed skill.
+Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so grep for them as a cross-check, on an absolute flows directory. Only Pebble inside `{{ … }}` and `{% … %}` counts, not `response.json()` or `json.dumps()` in Script tasks.
+
+```bash
+d=<flows-dir>
+grep -rnE --include='*.yml' --include='*.yaml' '(\{\{|\{%)([^}]*[^A-Za-z0-9_.])?json\(' "$d"
+grep -rnE --include='*.yml' --include='*.yaml' '^[[:space:]]*"?pluginDefaults"?[[:space:]]*:' "$d"
+# expressions where json( sits on a later line than the {{ or {%
+grep -rlPz --include='*.yml' --include='*.yaml' '(?s)(\{\{|\{%)(?:(?!\}\}|%\}).)*?(?<![A-Za-z0-9_.])json\(' "$d"
+```
+
+A grep exit of 1 means no match, 2 means it could not scan (bad path): never read 2 as clean. Confirm the directory holds at least one `.yml` or `.yaml` file first.
 
 Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` on directories without `recursive:`, `read(` on ION outputs followed by string operations, Flow triggers relying on `PAUSED` in default states.
 
 ## kestractl (export / validate / deploy)
 
-Prefer the **operating-instances** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
+Prefer the **operating-instances** skill when installed. Standalone fallback (connection through the `KESTRACTL_*` env vars set by the user, see `operating-instances`; prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
 kestractl flows export --namespace <ns> --output-file flows.zip              # ZIP of YAML files, unzip into a dedicated empty directory, not the project root
 kestractl version                                                            # (`--version` is not a flag)
-kestractl config add <name> <host> <tenant> --token "$KESTRACTL_TOKEN"      # or --username "$KESTRA_USER" --password "$KESTRA_PASSWORD" (basic auth, OSS). $VAR only, never a literal
 kestractl flows list [namespace]                                            # inventory / export source (namespace is positional)
 kestractl flows validate v2-flows/ --output json                            # server-side, needs a 2.0 endpoint
 kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error. Overwrites: confirm with the user first

@@ -1,5 +1,5 @@
 # EE only. Elasticsearch repository plus Kafka queue, for high throughput. Needs a license, see ../ee.md. Check keys against the docs for your version.
-# Usage: cp elasticsearch-kafka.env.example .env && chmod 600 .env && docker compose -f elasticsearch-kafka.yml up -d
+# Usage: create .env (see ../docker-compose.md, Env file variables) with chmod 600, then: docker compose -f elasticsearch-kafka.yml up -d
 services:
   postgres:
     image: postgres:17

@@ -1,5 +1,5 @@
 # EE only (Redis queue is Enterprise, OSS fails at startup with a missing queue bean). Postgres repository plus Redis queue. Needs a license, see ../ee.md. Not run against a license: check keys against the docs.
-# Usage: cp jdbc-postgres-redis.env.example .env && chmod 600 .env && docker compose -f jdbc-postgres-redis.yml up -d
+# Usage: create .env (see ../docker-compose.md, Env file variables) with chmod 600, then: docker compose -f jdbc-postgres-redis.yml up -d
 services:
   postgres:
     image: postgres:17

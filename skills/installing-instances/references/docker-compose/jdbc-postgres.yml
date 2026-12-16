@@ -1,5 +1,5 @@
 # Fewest moving parts. Postgres is repository and queue. OSS and EE.
-# Usage: cp jdbc-postgres.env.example .env && chmod 600 .env && docker compose -f jdbc-postgres.yml up -d
+# Usage: create .env (see ../docker-compose.md, Env file variables) with chmod 600, then: docker compose -f jdbc-postgres.yml up -d
 services:
   postgres:
     image: postgres:17

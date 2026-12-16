@@ -1,9 +1,10 @@
-# AGENTS.md
+# Contributing
 
-Rules for AI agents working in this repository.
+Rules for AI agents and people working in this repository. Agents: read this file first, it replaces the `AGENTS.md` and `CLAUDE.md` that Anthropic's plugin submission rejects.
 
 ## Skills
 
+- Ship no executable or restricted file in the repo: no `.sh` or other scripts, no hooks, no `#!` files, no `.env.example`, no `AGENTS.md` or `CLAUDE.md`. Anthropic's plugin submission refuses them. Put the content in a Markdown reference (a recipe, a file body in a code block, the grep commands) and let the agent run it. Release and CI logic lives inline in `.github/workflows/`.
 - Never mention MCP tool names (for example `task_schema` or `validate_flow`) in a `SKILL.md` or any other skill file. Describe the action instead ("fetch the schema of each type", "validate the whole flow"). Tool names change, and agents discover the tools themselves.
 - Mentioning the MCP server itself (its URL) is fine.
 - Never copy blocks of documentation an agent can discover on its own (a CLI reference, a README, kestra.io pages, plugin or task schemas). A copy drifts and bloats the context of every invocation. Point to the source instead: the tool's own `--help`, the public docs, or the docs MCP server. Keep in a skill only what agents get wrong or cannot find: decision rules, guardrails, ordering, and traps the docs do not state.
@@ -41,7 +42,7 @@ The public page for these skills lives in [kestra-io/docs](https://github.com/ke
 
 ## Releasing
 
-One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every push to `main`, `.github/workflows/auto-tag.yml` computes the next version from the conventional commit subjects since the last tag (`scripts/next-version.sh`, highest bump wins), tags that commit and publishes a GitHub release. Slack is notified of the release or its failure. Nothing is committed to `main` and the manifests carry no version: the tag is the version.
+One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every push to `main`, `.github/workflows/auto-tag.yml` computes the next version from the conventional commit subjects since the last tag (highest bump wins), tags that commit and publishes a GitHub release. Slack is notified of the release or its failure. Nothing is committed to `main` and the manifests carry no version: the tag is the version.
 
 | commit | bump |
 | --- | --- |

@@ -97,7 +97,7 @@ Upgrades that do not cross 2.0 skip flow migration and use the mechanical bump i
 Commands, output parsing and kestractl fallbacks: [references/cli-reference.md](references/cli-reference.md). Order matters here: export, triage, ledger, auto-migrate, guided rewrites, validate, deploy.
 
 1. Export the 1.3 flows into a dedicated empty directory (from Git if it is the source of truth, else from the instance via `operating-instances`). Run every scan, migrate and deploy command on that directory, never on the project root, which may hold unrelated YAML.
-2. Triage with `kestra-migrate --check <dir>`, then run the skill's `scripts/blind-spots.sh` by its absolute path in the installed skill folder, with an absolute flows directory (it exits 2 when it cannot scan, never treat that as clean): older CLI builds miss `json(` and `pluginDefaults:`, both hard breaks (cli-reference, Blind spots).
+2. Triage with `kestra-migrate --check <dir>`, then run the blind-spot greps on the flows directory (a grep exit of 2 means it could not scan, never treat that as clean): older CLI builds miss `json(` and `pluginDefaults:`, both hard breaks (cli-reference, Blind spots).
 3. Keep `migration-ledger.md` beside the flows, one row per flow with a state of `clean`, `auto-migrated`, `rewritten-confirmed`, `deferred(reason)`, `validated`, `deployed` or `held(reason)`, plus notes on pattern classes, decisions and accepted risks.
 4. Auto-migrate with `kestra-migrate -o v2-flows/ <dir>` and record the stderr warnings (ANSI-stripped) in the ledger.
 5. Rewrite what the CLI cannot:

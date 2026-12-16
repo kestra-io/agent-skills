@@ -3,7 +3,11 @@ name: Auto Tag
 # On every push to main: compute the next semver from the conventional commits since
 # the last tag, tag that commit and release it. Nothing is committed to main (it is
 # protected by a ruleset), so the manifests carry no version: the tag is the version.
-# Bump rules live in scripts/next-version.sh. With no v* tag yet, v1.0.0 is the baseline.
+# Bump rules (from the commit SUBJECT, highest in the range wins; see CONTRIBUTING.md):
+#   "!" after the type or a BREAKING CHANGE: footer -> major, feat -> minor,
+#   fix/perf/build/refactor/chore(deps) -> patch, anything else -> none.
+# [skip release] on the head commit skips. With no v* tag yet, v1.0.0 is the baseline.
+# On a prerelease base (vX.Y.Z-rcN) any bump only advances the rc counter, normalised to rc.N.
 on:
   push:
     branches: [main]
@@ -29,11 +33,54 @@ jobs:
           fetch-depth: 0
       - id: next
         run: |
-          if git describe --tags --abbrev=0 --match 'v*' >/dev/null 2>&1; then
-            scripts/next-version.sh
-          else
+          latest=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ -z "$latest" ]; then
             echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          rank() { case "$1" in none) echo 0 ;; patch) echo 1 ;; minor) echo 2 ;; *) echo 3 ;; esac; }
+          bump=none; skip=0; i=0
+          # NUL-separated commit messages, newest first. Only the subject carries the type.
+          while IFS= read -r -d '' rec; do
+            subj=$(printf '%s' "$rec" | sed -n '/./{p;q;}')
+            if [ "$i" -eq 0 ] && { printf '%s' "$subj" | grep -qF '[skip release]' \
+                 || printf '%s' "$rec" | grep -qE '^[[:space:]]*\[skip release\][[:space:]]*$'; }; then skip=1; fi
+            i=$((i + 1))
+            this=none
+            if printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!?:[[:space:]]'; then
+              type=$(printf '%s' "$subj" | sed -E 's/^([a-z]+).*/\1/')
+              scope=$(printf '%s' "$subj" | sed -nE 's/^[a-z]+\(([^)]*)\).*/\1/p')
+              case "$type" in
+                feat) this=minor ;;
+                fix|perf|build|refactor) this=patch ;;
+                chore) [ "$scope" = deps ] && this=patch ;;
+              esac
+              printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!:' && this=major
+              # BREAKING CHANGE counts only in the last paragraph (the footer)
+              printf '%s\n' "$rec" | awk 'BEGIN{RS=""} END{print}' | grep -qE '^BREAKING[ -]CHANGE:' && this=major
+            fi
+            [ "$(rank "$this")" -gt "$(rank "$bump")" ] && bump=$this
+          done < <(git log -z --format=%B "$latest..HEAD")
+          if [ "$skip" -eq 1 ] || [ "$bump" = none ]; then
+            echo "No release: bump=$bump skip=$skip since $latest"
+            exit 0
+          fi
+          core=${latest#v}; core=${core%%-*}
+          IFS=. read -r maj min pat <<< "$core"
+          case "$latest" in
+            *-*)
+              n=$(printf '%s' "$latest" | sed -nE 's/^.*-rc\.?([0-9]+)$/\1/p')
+              [ -n "$n" ] || { echo "Unrecognised prerelease tag $latest, tag GA by hand" >&2; exit 1; }
+              next="v$core-rc.$((n + 1))" ;;
+            *)
+              case "$bump" in
+                major) next="v$((maj + 1)).0.0" ;;
+                minor) next="v$maj.$((min + 1)).0" ;;
+                patch) next="v$maj.$min.$((pat + 1))" ;;
+              esac ;;
+          esac
+          echo "$latest -> $next ($bump)"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
       - id: push
         if: steps.next.outputs.tag != ''
         env:

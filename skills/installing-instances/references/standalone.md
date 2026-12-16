@@ -28,9 +28,31 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 25+ and a run
    sudo -u kestra bash -c 'set -a; . /etc/kestra/kestra.env; set +a; exec java -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml'
    ```
    The file is sourced by the `kestra` user, so secrets never appear in the process arguments. Wait for the server to listen on 8080, run only the probes from `health.md` section 1 (the kestractl smoke test needs the context from `bootstrap.md`, so run it after bootstrap), then stop it with Ctrl+C.
-7. Install the service:
+7. Install the service. Write `/etc/systemd/system/kestra.service` with this content (adjust `After=` to the backend you use, `-Xmx` to the host):
+   ```ini
+   [Unit]
+   Description=Kestra
+   After=network-online.target postgresql.service
+   Wants=network-online.target
+
+   [Service]
+   User=kestra
+   Group=kestra
+   WorkingDirectory=/opt/kestra
+   # Secrets live in this file (chmod 600, owned by root or kestra), never in the unit.
+   EnvironmentFile=/etc/kestra/kestra.env
+   Environment="JAVA_OPTS=-Xms1g -Xmx2g"
+   ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml
+   Restart=on-failure
+   RestartSec=10
+   SuccessExitStatus=143
+   LimitNOFILE=65536
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   Then:
    ```bash
-   sudo cp standalone/kestra.service /etc/systemd/system/kestra.service
    sudo systemctl daemon-reload
    sudo systemctl enable --now kestra
    journalctl -u kestra -f

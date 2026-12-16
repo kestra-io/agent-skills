@@ -26,16 +26,28 @@ Tested on Kestra 2.0.x and 1.3.x (`jdbc-postgres`). Set `KESTRA_VERSION` to the 
    printf %s "$KESTRA_REGISTRY_PASSWORD" | docker login registry.kestra.io -u "$KESTRA_REGISTRY_USER" --password-stdin
    ```
    Check the registry name and credentials against the Kestra docs for your version.
-1. Copy the recipe and its env file next to each other:
+1. Copy the recipe and create the env file (`umask 077` keeps it private):
    ```bash
    cp jdbc-postgres.yml docker-compose.yml
-   cp jdbc-postgres.env.example .env
-   chmod 600 .env
+   (umask 077; touch .env)
    ```
-2. Fill `.env`. Pin `KESTRA_VERSION` to a real tag, which has a `v` prefix on 2.0 (for example `v2.0.14`, check the registry). Generate service passwords with `openssl rand -hex 24` (URI-safe: Redis passwords go into a URI, and `/` or `+` from base64 break it). The OSS basic-auth admin password needs an uppercase letter, a lowercase letter and a digit, and hex has no uppercase: use `"$(openssl rand -hex 16)A"` for it, or the server answers 401 to the right credentials with no log line. Never paste a secret into the compose file.
+2. Fill `.env` with the variables of the recipe (table below), one `NAME=value` per line. Pin `KESTRA_VERSION` to a real tag, which has a `v` prefix on 2.0 (for example `v2.0.14`, check the registry). Generate service passwords with `openssl rand -hex 24` (URI-safe: Redis passwords go into a URI, and `/` or `+` from base64 break it). The OSS basic-auth admin password needs an uppercase letter, a lowercase letter and a digit, and hex has no uppercase: use `"$(openssl rand -hex 16)A"` for it, or the server answers 401 to the right credentials with no log line. Never paste a secret into the compose file.
 3. Validate: `docker compose config -q`
 4. Start: `docker compose up -d`
 5. Verify with the health checks (`health.md`), then hand off to `operating-instances`.
+
+## Env file variables
+
+Required for every recipe: `KESTRA_VERSION`, `POSTGRES_PASSWORD`, `KESTRA_ADMIN_EMAIL`, `KESTRA_ADMIN_PASSWORD`.
+
+| Recipe | Also required |
+|---|---|
+| `jdbc-postgres` | none |
+| `jdbc-postgres-redis` | `REDIS_PASSWORD`, `KESTRA_EE_LICENSE_ID`, `KESTRA_EE_LICENSE_FINGERPRINT`, `KESTRA_EE_LICENSE_KEY` |
+| `elasticsearch-redis` | `REDIS_PASSWORD`, the three `KESTRA_EE_LICENSE_*` |
+| `elasticsearch-kafka` | the three `KESTRA_EE_LICENSE_*` |
+
+Optional: `KESTRA_HTTP_PORT` (8080), `KESTRA_MANAGEMENT_PORT` (8081), `KESTRA_BIND` (`127.0.0.1`), `KESTRA_MANAGEMENT_BIND` (`127.0.0.1`).
 
 ## Notes
 
