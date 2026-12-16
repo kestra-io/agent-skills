@@ -14,8 +14,8 @@ rc=0
 # $1 label, $2 line regex (ERE), $3 optional Perl regex for expressions whose json( sits on a later line than the opener
 scan() {
   local out st f
-  out=$(grep -nHE -- "$2" "${files[@]}"); st=$?
-  [ $st -eq 2 ] && { echo "grep failed on $target" >&2; exit 2; }
+  out=$(grep -rnE --include='*.yml' --include='*.yaml' -- "$2" "$target"); st=$?
+  [ $st -gt 1 ] && { echo "grep failed on $target (status $st)" >&2; exit 2; }
   if [ $st -eq 0 ]; then echo "$1:"; echo "$out"; rc=1; fi
   [ -n "${3:-}" ] || return 0
   if ! command -v "$PERL" >/dev/null 2>&1; then

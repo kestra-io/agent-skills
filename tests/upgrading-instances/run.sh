@@ -23,5 +23,9 @@ echo "id: x" > "$e/notes.txt"; "$s" "$e/notes.txt" >/dev/null 2>&1; [ $? -eq 2 ]
 # no perl: warn, still scan single-line, never exit 2
 t4=$(mktemp -d); cp "$f/bad.yml" "$t4/"; PERL=/nonexistent "$s" "$t4" >/dev/null 2>"$e/err"; [ $? -eq 1 ] && grep -q 'perl not found' "$e/err" && ok "no perl: warns, still reports hits" || no "no perl handling"
 cp "$f/clean.yml" "$e/"; PERL=/nonexistent "$s" "$e/clean.yml" >/dev/null 2>&1; [ $? -eq 0 ] && ok "no perl: clean stays clean" || no "no perl clean broken"
+# any grep failure (not only status 2, e.g. 126 argument list too long) must not read as clean
+sh=$(mktemp -d); printf '#!/bin/sh\nexit 126\n' > "$sh/grep"; chmod +x "$sh/grep"
+cp "$f/bad.yml" "$e/"; PATH="$sh:$PATH" "$s" "$e" >/dev/null 2>&1; [ $? -eq 2 ] && ok "grep status 126 exits 2" || no "grep failure read as clean or hits"
+rm -rf "$sh"
 rm -rf "$e" "$t4"
 exit $fail
