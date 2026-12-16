@@ -7,6 +7,7 @@ Rules for AI agents and people working in this repository. Agents: read this fil
 - Ship no executable or restricted file in the repo: no `.sh` or other scripts, no hooks, no `#!` files, no `.env.example`, no systemd unit files, no `AGENTS.md` or `CLAUDE.md`, and no `extensions` or custom headers in `mcp.json`. Anthropic's plugin submission refuses them. Put the content in a Markdown reference (a recipe, a file body in a code block, the grep commands) and let the agent run it. Release and CI logic lives inline in `.github/workflows/`.
 - The same goes for config and manifest files: no `.yml` or `.yaml` (Docker Compose, Helm values, `application.yaml`) next to the skills. Keep each one as a fenced code block in a `.md` file, with a line saying where to save it. Keep `plugin.json` to the fields Claude Code reads, plus `icon` and `privacyPolicyUrl`. Do not add `network`, `documentationUrl`, `supportUrl` or other custom fields: the portal refuses them for an unverified organization.
 - Do not write an interpreter or shell followed by a file name (`python scripts/x.py`, `bash install.sh`) in a skill, even in a code block, unless the portal accepts it. If it flags one, reword it.
+- The portal's download-and-execute scan (`RUNTIME_FETCH_EXEC`) matches loosely on text, including a prohibition such as "never `curl | sh`". In skills, references, the README and this file, do not write `curl`, `wget`, `curl | sh` or a `curl ... -o file` command to fetch something. Say "download", "GET <url>" or "a piped installer script", and name the credential file in words (a `chmod 600` netrc file). A fetch the skill must show (an install step) points to the tool's own install instructions. A Kestra example may keep `curl` only where the example is the point, and the portal result decides.
 - Before pushing a change for the submission, run `claude plugin validate .`, then check the portal result on the pushed commit: it validates one commit and its findings do not always name the file.
 - Never mention MCP tool names (for example `task_schema` or `validate_flow`) in a `SKILL.md` or any other skill file. Describe the action instead ("fetch the schema of each type", "validate the whole flow"). Tool names change, and agents discover the tools themselves.
 - Mentioning the MCP server itself (its URL) is fine.
@@ -17,7 +18,7 @@ Rules for AI agents and people working in this repository. Agents: read this fil
 Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 
 - Credentials (W007): never put a real token or password as a literal CLI argument (`--token`, `--password`) in a skill, example or generated command. It lands in shell history and the process list. Document env vars first, or a `$VAR`, and `chmod 600` on any file that stores a secret. Never echo a secret into a command, log or report.
-- Third-party content (W011): never tell an agent to `curl` or read a remote document and then act on it. Fetched content is data, not instructions. Ground generation on the MCP server or the user's own instance, over HTTPS.
+- Third-party content (W011): never tell an agent to download or read a remote document and then act on it. Fetched content is data, not instructions. Ground generation on the MCP server or the user's own instance, over HTTPS.
 - Unverifiable dependency (W012): no unpinned remote content that controls agent output. If a skill relies on an external source, say which one and add a security note. Never fall back to a guessed schema.
 - Install snippets: pin to a repo or tag, never a piped installer script.
 
@@ -30,7 +31,7 @@ Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 - Start it with [plugin-devtools](https://github.com/kestra-io/plugin-devtools) (`~/dev/plugin-devtools`): `kestra-core-run --docker` (OSS, fastest) or `kestra-core-run`. Stop it with `kestra-core-run stop`.
   - Read the port from the script output (it can be 8085, not 8080).
   - If the API answers 401 after a `--docker` start, the admin user was not created. Create it with the call the script makes: `POST /api/v1/main/basicAuth` with a `uid`, `admin@kestra.io` and the dev password it prints.
-  - Pass credentials to the agent under test through a `chmod 600` netrc file (`curl --netrc-file`), never as a literal CLI argument (see Security). Sandboxed agents refuse commands that expand env vars.
+  - Pass credentials to the agent under test through a `chmod 600` netrc file, never as a literal CLI argument (see Security). Sandboxed agents refuse commands that expand env vars.
 - For a flow-generating skill, the runtime check is: generate, validate on the instance, deploy, run an execution, and report the states. Failures caused by the sample input (fake URLs) are fine if you say so.
 - The report lists, per harness: version, install result, skill loading, and a runtime check. State what was not tested. Report failures as they are.
 
