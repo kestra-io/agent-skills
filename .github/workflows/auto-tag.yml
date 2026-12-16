@@ -1,15 +1,7 @@
 name: Auto Tag
 
-# On every push to main: compute the next semver from the conventional commits since
-# the last tag, tag that commit and release it. Nothing is committed to main (it is
-# protected by a ruleset), so main's manifests carry no version. The tag points at a commit
-# (off main) that stamps the tag's version into the manifests, so a checkout of the tag validates clean.
-# Latest tag is picked by version sort, not git describe, because that stamp commit is not on main.
-# Bump rules (from the commit SUBJECT, highest in the range wins; see CONTRIBUTING.md):
-#   "!" after the type or a BREAKING CHANGE: footer -> major, feat -> minor,
-#   fix/perf/build/refactor/chore(deps) -> patch, anything else -> none.
-# [skip release] on the head commit skips. With no v* tag yet, v1.0.0 is the baseline.
-# On a prerelease base (vX.Y.Z-rcN) any bump only advances the rc counter, normalised to rc.N.
+# On every push to main: tag the version the manifests carry (set on the PR by bump-version.yml,
+# since main is protected and nothing is committed here) and release it. No new version, no tag.
 on:
   push:
     branches: [main]
@@ -35,60 +27,13 @@ jobs:
           fetch-depth: 0
       - id: next
         run: |
-          latest=$(git -c versionsort.suffix=-rc tag --list 'v*' --sort=-v:refname | head -n1)
-          if [ -z "$latest" ]; then
-            echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+          # the version comes from the manifest, set on the PR by bump-version.yml
+          v=$(jq -r '.version // empty' .claude-plugin/plugin.json)
+          if [ -z "$v" ] || git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "No release: version '${v:-none}' missing or already tagged."
             exit 0
           fi
-          printf '%s' "$latest" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-.+)?$' \
-            || { echo "Base tag $latest is not vX.Y.Z[-prerelease]" >&2; exit 1; }
-          rank() { case "$1" in none) echo 0 ;; patch) echo 1 ;; minor) echo 2 ;; *) echo 3 ;; esac; }
-          bump=none; skip=0; i=0
-          # own command, so a git failure stops the step instead of reading as "no commits"
-          git log -z --format=%B "$latest..HEAD" > "$RUNNER_TEMP/commits"
-          # NUL-separated commit messages, newest first. Only the subject carries the type.
-          while IFS= read -r -d '' rec; do
-            subj=$(printf '%s' "$rec" | sed -n '/./{p;q;}')
-            if [ "$i" -eq 0 ] && { printf '%s' "$subj" | grep -qF '[skip release]' \
-                 || printf '%s' "$rec" | grep -qE '^[[:space:]]*\[skip release\][[:space:]]*$'; }; then skip=1; fi
-            i=$((i + 1))
-            this=none
-            if printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!?:[[:space:]]'; then
-              type=$(printf '%s' "$subj" | sed -E 's/^([a-z]+).*/\1/')
-              scope=$(printf '%s' "$subj" | sed -nE 's/^[a-z]+\(([^)]*)\).*/\1/p')
-              case "$type" in
-                feat) this=minor ;;
-                fix|perf|build|refactor) this=patch ;;
-                chore) [ "$scope" = deps ] && this=patch ;;
-              esac
-              printf '%s' "$subj" | grep -qE '^[a-z]+(\([^)]*\))?!:' && this=major
-              # BREAKING CHANGE counts only in the last paragraph (the footer), and only on a commit that already bumps
-              if [ "$this" != none ]; then
-                printf '%s\n' "$rec" | awk 'BEGIN{RS=""} END{print}' | grep -qE '^BREAKING[ -]CHANGE:' && this=major
-              fi
-            fi
-            [ "$(rank "$this")" -gt "$(rank "$bump")" ] && bump=$this
-          done < "$RUNNER_TEMP/commits"
-          if [ "$skip" -eq 1 ] || [ "$bump" = none ]; then
-            echo "No release: bump=$bump skip=$skip since $latest"
-            exit 0
-          fi
-          core=${latest#v}; core=${core%%-*}
-          IFS=. read -r maj min pat <<< "$core"
-          case "$latest" in
-            *-*)
-              n=$(printf '%s' "${latest#*-}" | sed -nE 's/^rc\.?([0-9]+)$/\1/p')
-              [ -n "$n" ] || { echo "Unrecognised prerelease tag $latest, tag GA by hand" >&2; exit 1; }
-              next="v$core-rc.$((n + 1))" ;;
-            *)
-              case "$bump" in
-                major) next="v$((maj + 1)).0.0" ;;
-                minor) next="v$maj.$((min + 1)).0" ;;
-                patch) next="v$maj.$min.$((pat + 1))" ;;
-              esac ;;
-          esac
-          echo "$latest -> $next ($bump)"
-          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
       - id: push
         if: steps.next.outputs.tag != ''
         env:
@@ -101,13 +46,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # stamp the version on a throwaway commit; only the tag is pushed, never main
-          v=${TAG#v}
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-            jq --arg v "$v" 'if .plugins then .plugins[].version = $v else .version = $v end' "$f" > "$RUNNER_TEMP/m.json"
-            mv "$RUNNER_TEMP/m.json" "$f"
-          done
-          git commit -q -am "chore: stamp version $v [skip release]"
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,49 @@
+name: Bump Version
+
+# On every PR to main: compute the next semver from the latest tag and the PR (title first, then its
+# commits), and commit it into the manifests on the PR branch. main is protected, so the bump has to
+# land through the PR; auto-tag.yml then tags whatever version main carries.
+# Bump rules: see .github/scripts/next-version.sh and CONTRIBUTING.md. [skip release] in the title skips.
+# Re-run by pushing or "Update branch" if another PR merged first (the version is then recomputed).
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bump:
+    # a fork PR gets a read-only token and cannot be pushed to
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Bump manifests
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          latest=$(git -c versionsort.suffix=-rc tag --list 'v*' --sort=-v:refname | head -n1)
+          { printf '%s\0' "$TITLE"; git log -z --format=%B "$BASE..HEAD"; } > "$RUNNER_TEMP/commits"
+          next=$(.github/scripts/next-version.sh "$latest" < "$RUNNER_TEMP/commits")
+          if [ -z "$next" ]; then echo "No release due." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          v=${next#v}
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+            jq --arg v "$v" 'if .plugins then .plugins[].version = $v else .version = $v end' "$f" > "$RUNNER_TEMP/m.json"
+            mv "$RUNNER_TEMP/m.json" "$f"
+          done
+          if git diff --quiet; then echo "Already at $v." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "chore(release): set version $v"
+          git push
+          echo "Set version $v." >> "$GITHUB_STEP_SUMMARY"
