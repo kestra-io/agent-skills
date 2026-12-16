@@ -37,7 +37,7 @@ jobs:
           next=$(.github/scripts/next-version.sh "$latest" < "$RUNNER_TEMP/commits")
           if [ -z "$next" ]; then echo "No release due." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
           v=${next#v}
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .cursor-plugin/plugin.json .cursor-plugin/marketplace.json plugin.json; do
             jq --arg v "$v" 'if .plugins then .plugins[].version = $v else .version = $v end' "$f" > "$RUNNER_TEMP/m.json"
             mv "$RUNNER_TEMP/m.json" "$f"
           done
