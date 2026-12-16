@@ -12,7 +12,7 @@ All four iteration types — `ForEach`, `ForEachItem`, `EachSequential`, `EachPa
 | `taskrun.iteration` | `item.index` | zero-based in both |
 | `parent.taskrun.value` | `item.value` | no prefix needed at any depth (incl. inside `If`/`Parallel`) |
 | `parents[0].taskrun.value` | `item.parent.value` | only inside the inner of two nested Loops; inside a nested flowable within one Loop use `item.value` |
-| `parents[n].taskrun.value` | `item.parents[n].value` | |
+| `parents[n].taskrun.value` | `item.parents[m].value` | the order flips: `parents` counts from the nearest parent, `item.parents` from the outermost Loop. With `d` nested Loops, `m = d - 2 - n`. In three nested Loops, `parents[1]` (outermost) becomes `item.parents[0]` and `parents[0]` (middle) becomes `item.parent`. Copying `n` unchanged swaps the values with no error |
 | `outputs.task_id[taskrun.value].value` | `outputs.task_id.value` | inside the iteration — outputs are scoped to the sub-execution |
 | `outputs.each_id[value].field` (after the loop) | `outputs.loop_id.outputs[n].outputs.<id>` or `loopOutputs(outputs.loop_id.outputs, '<id>')` | key-by-value access is gone; declare outputs (below) |
 
