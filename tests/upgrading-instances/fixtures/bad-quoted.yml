@@ -1,0 +1,5 @@
+id: quoted
+namespace: t
+"pluginDefaults":
+  - type: io.kestra.plugin.core.log.Log
+tasks: []

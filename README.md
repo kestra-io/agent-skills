@@ -18,6 +18,8 @@ Every skill is a folder with a `SKILL.md` file in the open [Agent Skills](https:
 | [`migrating-from-camunda`](skills/migrating-from-camunda/SKILL.md) | Convert a Camunda 8 BPMN process into a Kestra flow |
 | [`migrating-from-vra`](skills/migrating-from-vra/SKILL.md) | Assess a vRA / vRO export with the Kestra Migration Assistant, then convert the workflows it marks "convert" |
 
+Canonical external sources (docs, kestractl, deployment recipes): [`references.md`](references.md).
+
 ## Install
 
 ### Any AI coding tool (recommended)
