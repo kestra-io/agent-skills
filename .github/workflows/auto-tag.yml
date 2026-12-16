@@ -2,7 +2,9 @@ name: Auto Tag
 
 # On every push to main: compute the next semver from the conventional commits since
 # the last tag, tag that commit and release it. Nothing is committed to main (it is
-# protected by a ruleset), so the manifests carry no version: the tag is the version.
+# protected by a ruleset), so main's manifests carry no version. The tag points at a commit
+# (off main) that stamps the tag's version into the manifests, so a checkout of the tag validates clean.
+# Latest tag is picked by version sort, not git describe, because that stamp commit is not on main.
 # Bump rules (from the commit SUBJECT, highest in the range wins; see CONTRIBUTING.md):
 #   "!" after the type or a BREAKING CHANGE: footer -> major, feat -> minor,
 #   fix/perf/build/refactor/chore(deps) -> patch, anything else -> none.
@@ -33,7 +35,7 @@ jobs:
           fetch-depth: 0
       - id: next
         run: |
-          latest=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          latest=$(git -c versionsort.suffix=-rc tag --list 'v*' --sort=-v:refname | head -n1)
           if [ -z "$latest" ]; then
             echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
             exit 0
@@ -99,6 +101,13 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # stamp the version on a throwaway commit; only the tag is pushed, never main
+          v=${TAG#v}
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+            jq --arg v "$v" 'if .plugins then .plugins[].version = $v else .version = $v end' "$f" > "$RUNNER_TEMP/m.json"
+            mv "$RUNNER_TEMP/m.json" "$f"
+          done
+          git commit -q -am "chore: stamp version $v [skip release]"
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
