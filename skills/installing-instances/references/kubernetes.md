@@ -19,8 +19,8 @@ The chart version follows the Kestra major: `2.0.x` charts run Kestra 2.0 (gRPC 
 
 Set through `deployments.<role>.enabled`:
 
-- **Standalone**: `standalone` on, one pod runs all roles. Start here. Template: `kubernetes/values-standalone.yaml`
-- **Distributed**: `standalone` off, toggle `webserver`, `executor`, `indexer`, `scheduler`, `controller` (Kestra 2.0, needed by detached workers) and `worker`, and scale each. Detached workers also need `kestra.worker.controllers` pointing at the `<fullname>-controller` Service (already in the template: fix the host to match your release). Without it workers crash-loop with `Failed connecting to Kestra controller`. Template: `kubernetes/values-distributed.yaml`
+- **Standalone**: `standalone` on, one pod runs all roles. Start here. Template: `kubernetes/values-standalone.md`
+- **Distributed**: `standalone` off, toggle `webserver`, `executor`, `indexer`, `scheduler`, `controller` (Kestra 2.0, needed by detached workers) and `worker`, and scale each. Detached workers also need `kestra.worker.controllers` pointing at the `<fullname>-controller` Service (already in the template: fix the host to match your release). Without it workers crash-loop with `Failed connecting to Kestra controller`. Template: `kubernetes/values-distributed.md`
 
 ## Steps
 

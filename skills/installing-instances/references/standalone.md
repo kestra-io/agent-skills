@@ -20,7 +20,7 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 25+ and a run
    sudo mv kestra-${VERSION} kestra.jar && sudo chown kestra:kestra kestra.jar
    ```
    The JAR ships without plugins. Provision them with `kestractl plugins download` (see `backend-config.md`) and point Kestra at the folder with `KESTRA_PLUGINS_PATH` in `kestra.env`, or enable plugin auto-install as the docs describe for your version.
-4. Copy `standalone/application.yaml` to `/etc/kestra/application.yaml`. For other backends use `backend-config.md`.
+4. Save the block in `standalone/application.md` as `/etc/kestra/application.yaml`. For other backends use `backend-config.md`.
 5. Create `/etc/kestra/kestra.env` with `KESTRA_DB_PASSWORD`, `KESTRA_ADMIN_EMAIL`, `KESTRA_ADMIN_PASSWORD` (and `KESTRA_EE_*` for EE, see `ee.md`). Generate the passwords, do not reuse one. Make it owned by `kestra` and unreadable by others: `sudo chown kestra:kestra /etc/kestra/kestra.env && sudo chmod 600 /etc/kestra/kestra.env`.
 6. Foreground run first, to see errors before systemd hides them:
    ```bash
