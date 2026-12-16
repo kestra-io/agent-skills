@@ -20,7 +20,7 @@ Snyk audits every skill (see skills.sh). Keep these rules to avoid its findings:
 
 ## Pull requests
 
-- Before opening a PR, run `claude plugin validate . --strict` from the repo root and fix every finding. If a warning is intentional (the missing `version`, since the tag is the version), say so in the PR description.
+- Before opening a PR, run `claude plugin validate . --strict` from the repo root and fix every finding. The `version` is set by CI on the PR, so a missing one is expected before the bot commit lands.
 - QA is automatic. Right after `gh pr create`, in the same session and without waiting to be asked, the agent that opened the PR runs the QA below for every impacted skill and posts the report as a PR comment. Impacted skills are the `skills/<name>/` folders the PR changes (plus any skill that delegates to them). Do not report the PR as done, and do not request review, until that comment exists. If a QA step cannot run, post the report anyway with the step marked "not tested" and the reason.
 - Test the PR on every compatible harness (Claude Code, Cursor, Codex, and any other tool the repo supports), each from a real install of the branch, not only from a local `--plugin-dir` or `--mcp-config` shortcut.
 - A skill that generates flows, uses the instance schema, or calls `kestractl` is QA'd against a running Kestra. "No schema source" or "MCP not reachable" is not an acceptable QA result: start an instance and rerun. Skills that never touch a Kestra (pure guidance) may skip it, say so in the report.
@@ -42,7 +42,7 @@ The public page for these skills lives in [kestra-io/docs](https://github.com/ke
 
 ## Releasing
 
-One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every push to `main`, `.github/workflows/auto-tag.yml` computes the next version from the conventional commit subjects since the last tag (highest bump wins), tags that commit and publishes a GitHub release. Slack is notified of the release or its failure. Nothing is committed to `main` and the manifests carry no version: the tag is the version.
+One SemVer for the whole repo, tagged `vX.Y.Z`. Releases are automatic: on every PR, `.github/workflows/bump-version.yml` computes the next version from the PR title and its conventional commit subjects since the last tag (highest bump wins) and commits it into the manifests on the PR branch. On every push to `main`, `.github/workflows/auto-tag.yml` tags the manifest version and publishes a GitHub release. Slack is notified of the release or its failure. If another PR merges first, update your branch so the bump is recomputed. Use a `fix:`, `feat:` or `!` PR title for a squash merge, since the title is what counts.
 
 | commit | bump |
 | --- | --- |
