@@ -27,7 +27,7 @@ The authoritative source for 2.0 is the migration guide at `https://kestra.io/do
 
 Ask once for what is missing: current Kestra version and edition (OSS or EE), target version (default: latest stable, taken from the docs, never guessed; if the user names an older release than the docs list, use theirs), installed plugins and versions, and scope (server, plugins, flows, or all; default all).
 
-Read version and edition from the instance when the user gives access: `GET <host>/api/v1/configs` (`version`, `edition`), and `GET <host>/api/v1/plugins` (one entry per plugin with `group` and `version`; a `null` version means bundled, it follows the server). Use the user's `kestractl` context through `operating-instances`, or a `chmod 600` netrc file (`curl --netrc-file`). Never put a token in a command. Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`. One instance per run.
+Read version and edition from the instance when the user gives access: `GET <host>/api/v1/configs` (`version`, `edition`), and `GET <host>/api/v1/plugins` (one entry per plugin with `group` and `version`; a `null` version means bundled, it follows the server). Use the user's `kestractl` context through `operating-instances`, or a `chmod 600` netrc file. Never put a token in a command. Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`. One instance per run.
 
 Without access, take a plugin list the user pastes, or scan the `type:` values in a flows directory. With none of these, plan the server only and say so.
 

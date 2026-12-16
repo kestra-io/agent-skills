@@ -55,12 +55,9 @@ Read the DAG file in full. Extract:
 
 ### Step 2 — Load and validate the Kestra schema
 
-If the user has a Kestra instance, prefer its own schema. It matches the plugins actually installed. It is the full schema (about 16 MB), so it goes to a private temp file and only the needed definitions are extracted below, never loaded whole into context. Fetch it over HTTPS, with credentials in a `chmod 600` netrc file (never a literal argument):
+If the user has a Kestra instance, prefer its own schema. It matches the plugins actually installed. It is the full schema (about 16 MB), so it goes to a private temp file and only the needed definitions are extracted below, never loaded whole into context. Fetch it over HTTPS, with credentials in a `chmod 600` netrc file (never a literal argument).
 
-```bash
-schema=$(mktemp)
-curl -s --netrc-file ~/.kestra.netrc "<host>/api/v1/plugins/schemas/flow" -o "$schema"
-```
+Create a private temp file with `mktemp` (`$schema` below), then GET `<host>/api/v1/plugins/schemas/flow` into it with the credentials from `~/.kestra.netrc`.
 
 Extract the definitions needed for this flow. Add `Loop`, `If`, `Switch`, `Subflow` or `trigger.Flow` to `needed` when Step 1 found the matching Airflow constructs. The script only reads the local file and prints; it never executes schema content:
 
