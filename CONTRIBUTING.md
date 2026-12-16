@@ -4,7 +4,7 @@ Rules for AI agents and people working in this repository. Agents: read this fil
 
 ## Skills
 
-- Ship no executable or restricted file in the repo: no `.sh` or other scripts, no hooks, no `#!` files, no `.env.example`, no `AGENTS.md` or `CLAUDE.md`. Anthropic's plugin submission refuses them. Put the content in a Markdown reference (a recipe, a file body in a code block, the grep commands) and let the agent run it. Release and CI logic lives inline in `.github/workflows/`.
+- Ship no executable or restricted file in the repo: no `.sh` or other scripts, no hooks, no `#!` files, no `.env.example`, no systemd unit files, no `AGENTS.md` or `CLAUDE.md`, and no `extensions` or custom headers in `mcp.json`. Anthropic's plugin submission refuses them. Put the content in a Markdown reference (a recipe, a file body in a code block, the grep commands) and let the agent run it. Release and CI logic lives inline in `.github/workflows/`.
 - Never mention MCP tool names (for example `task_schema` or `validate_flow`) in a `SKILL.md` or any other skill file. Describe the action instead ("fetch the schema of each type", "validate the whole flow"). Tool names change, and agents discover the tools themselves.
 - Mentioning the MCP server itself (its URL) is fine.
 - Never copy blocks of documentation an agent can discover on its own (a CLI reference, a README, kestra.io pages, plugin or task schemas). A copy drifts and bloats the context of every invocation. Point to the source instead: the tool's own `--help`, the public docs, or the docs MCP server. Keep in a skill only what agents get wrong or cannot find: decision rules, guardrails, ordering, and traps the docs do not state.
