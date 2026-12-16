@@ -40,7 +40,7 @@ Silent behavior changes that parse fine and only show up at runtime:
 - [ ] `fs.local.Delete` directory deletions still remove what they should (`recursive` intent confirmed)
 - [ ] Expressions reading ION outputs produce correct values (`fromIon` wrapping)
 - [ ] Flow triggers that depended on `PAUSED` upstream states declare it explicitly
-- [ ] Migrated Flow triggers (`dependsOn`) gate correctly — controlled probe: run ONE upstream (assert no fire), then all upstreams inside the window (assert exactly one fire), then an unrelated flow in the namespace (assert no fire). If gating is not enforced — observed on a 2.0.0-SNAPSHOT build firing on every namespace flow completion — disable the trigger, record the accepted risk in the ledger, and report the bug upstream
+- [ ] Migrated Flow triggers (`dependsOn`) gate correctly — controlled probe, with the trigger enabled for the probe only: run ONE upstream (assert no fire), then all upstreams inside the window (assert exactly one fire), then an unrelated flow in the namespace (assert no fire). If gating is not enforced — observed on a 2.0.0-SNAPSHOT build firing on every namespace flow completion — disable the trigger again, record the accepted risk in the ledger, and report the bug upstream
 - [ ] Tasks that call the Kestra API authenticate (SDK authentication) and the secrets they use exist on 2.0
 - [ ] Multi-flow trigger consumers read `trigger.outputs.<flowId>.<key>` (scoped shape)
 - [ ] EE: auto-migrated Policies reviewed; `USER: IMPERSONATE` re-granted where needed

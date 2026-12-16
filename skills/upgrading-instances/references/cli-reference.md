@@ -30,7 +30,7 @@ kestra-migrate --stay-v1-compatible -o out/ ./flows/   # only rules whose output
 
 ### Blind spots — grep these yourself
 
-Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so run `scripts/blind-spots.sh <dir>` from the skill folder: it as a cheap cross-check. It lists both with file and line, exits 1 on a hit, and counts only Pebble inside `{{ … }}`, not `response.json()` or `json.dumps()` in Script tasks. Check it with `tests/run.sh`.
+Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so run `<skill-dir>/scripts/blind-spots.sh <flows-dir>` as a cross-check, by absolute path with an absolute flows directory. It lists both with file and line, exits 1 on a hit and 2 when it cannot scan (a bad path is not a clean result). It counts only Pebble inside `{{ … }}` and `{% … %}`, not `response.json()` or `json.dumps()` in Script tasks. Multi-line expressions are listed by file only. Its tests live in the repo at `tests/upgrading-instances/run.sh`, not in the installed skill.
 
 Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` on directories without `recursive:`, `read(` on ION outputs followed by string operations, Flow triggers relying on `PAUSED` in default states.
 
@@ -39,7 +39,7 @@ Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` o
 Prefer the **operating-instances** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
-kestractl flows export --namespace <ns> --output-file flows.zip              # ZIP of YAML files, unzip into the working dir
+kestractl flows export --namespace <ns> --output-file flows.zip              # ZIP of YAML files, unzip into a dedicated empty directory, not the project root
 kestractl version                                                            # (`--version` is not a flag)
 kestractl config add <name> <host> <tenant> --token "$KESTRACTL_TOKEN"      # or --username "$KESTRA_USER" --password "$KESTRA_PASSWORD" (basic auth, OSS). $VAR only, never a literal
 kestractl flows list [namespace]                                            # inventory / export source (namespace is positional)
