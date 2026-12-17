@@ -36,9 +36,7 @@
           "Use Kestra to harden this flow for production.",
           "Use Kestra to migrate this Airflow DAG to a Kestra flow."
         ],
-        "brandColor": "#8405FF",
-        "composerIcon": "./assets/icon.png",
-        "logo": "./assets/logo.png"
+        "brandColor": "#8405FF"
       }
     }
   },
