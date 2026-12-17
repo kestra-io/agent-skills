@@ -13,6 +13,8 @@ Default to **Template B** (raw `kestractl`, checksum-verified). Use **Template A
 
 `.github/workflows/kestra-cicd.yml`
 
+Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names. Check only the asset's own line: `grep " <asset>$" checksums.txt | sha256sum -c -`. On GitHub Actions a `PATH` change inside one `run` step is lost for the next step: append the binary's directory to `"$GITHUB_PATH"` in the install step.
+
 ```yaml
 name: Kestra CI/CD
 
@@ -34,16 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Install kestractl
+        run: <INSTALL_KESTRACTL>   # pinned ${KESTRACTL_VERSION}, sha256 verified, on PATH
       - name: Validate flows
         env:
           KESTRACTL_HOST: ${{ secrets.KESTRA_VALIDATE_HOST }}
@@ -63,16 +57,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Install kestractl
+        run: <INSTALL_KESTRACTL>   # pinned ${KESTRACTL_VERSION}, sha256 verified, on PATH
       - name: Deploy to staging
         env:
           KESTRACTL_HOST: ${{ secrets.KESTRA_HOST }}
@@ -90,16 +76,8 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - name: Install kestractl (sha256 verified)
-        run: |
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          install -m 0755 "$asset" "$HOME/kestractl"
-          echo "$HOME" >> "$GITHUB_PATH"
+      - name: Install kestractl
+        run: <INSTALL_KESTRACTL>   # pinned ${KESTRACTL_VERSION}, sha256 verified, on PATH
       - name: Deploy to production
         env:
           KESTRACTL_HOST: ${{ secrets.KESTRA_HOST_PROD }}

@@ -348,11 +348,11 @@ When a script reimplements something a plugin already does, recommend the native
 **verify the task exists in the fetched schema before naming it**.
 
 ```yaml
-# BEFORE — shell task wrapping curl
+# BEFORE — shell task wrapping an HTTP download
 - id: fetch
   type: io.kestra.plugin.scripts.shell.Commands
   commands:
-    - curl -s "https://api.example.com/data" -o out.json
+    - <download command> "https://api.example.com/data" > out.json
 ```
 
 ```yaml
@@ -366,7 +366,7 @@ Common mappings (confirm against the schema / plugin list):
 
 | Scripted with | Prefer native plugin |
 |---------------|----------------------|
-| `curl` / `wget` / `requests` | `io.kestra.plugin.core.http.Request` / `Download` |
+| download CLIs / `requests` | `io.kestra.plugin.core.http.Request` / `Download` |
 | `psql` / `mysql` / `sqlite3` | `io.kestra.plugin.jdbc.*` Query / Queries |
 | `aws` / `gcloud` / `az` CLI | `io.kestra.plugin.aws|gcp|azure.*` |
 | `dbt` commands | `io.kestra.plugin.dbt.*` |

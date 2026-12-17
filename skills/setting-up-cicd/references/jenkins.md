@@ -1,8 +1,8 @@
 # Jenkins
 
-Declarative `Jenkinsfile` (validate) and `Jenkinsfile.deploy` (deploy) with raw `kestractl`. No official Kestra Jenkins plugin, so the checksum-verified install is used. Replace every `<PLACEHOLDER>`.
+Declarative `Jenkinsfile` (validate) and `Jenkinsfile.deploy` (deploy) with raw `kestractl`. No official Kestra Jenkins plugin, so the install step is left for you to fill. Replace every `<PLACEHOLDER>`.
 
-Needs: two Jenkins jobs, the Lockable Resources plugin (`lock`), a Linux agent with `bash`, `curl` and `sha256sum`.
+Needs: two Jenkins jobs, the Lockable Resources plugin (`lock`), a Linux agent with `bash` and `sha256sum`.
 
 Jenkins cannot restrict a credential to one branch. Credentials on a Multibranch folder or job are visible to every branch build, PR builds included, and a PR author controls the `Jenkinsfile` it runs. So the deploy credentials must never live there. Use two jobs:
 
@@ -18,6 +18,8 @@ For OSS, use `KESTRACTL_USERNAME` and `KESTRACTL_PASSWORD` credentials instead o
 
 `Jenkinsfile` (multibranch, validate only)
 
+Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names. Check only the asset's own line: `grep " <asset>$" checksums.txt | sha256sum -c -`. The Jenkins templates below call `$WORKSPACE/bin/kestractl`, so install into `$WORKSPACE/bin` in the same stage as each use: a `PATH` change does not survive between `sh` steps.
+
 ```groovy
 pipeline {
   agent any
@@ -28,16 +30,7 @@ pipeline {
   stages {
     stage('Install kestractl') {
       steps {
-        sh '''#!/bin/bash
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          mkdir -p "$WORKSPACE/bin"
-          install -m 0755 "$asset" "$WORKSPACE/bin/kestractl"
-        '''
+        sh '<INSTALL_KESTRACTL>'   // pinned ${KESTRACTL_VERSION}, sha256 verified, binary in $WORKSPACE/bin
       }
     }
     stage('Validate') {
@@ -78,16 +71,7 @@ pipeline {
       steps {
         checkout scm
         script { env.DEPLOY_SHA = sh(returnStdout: true, script: 'git rev-parse HEAD').trim() }
-        sh '''#!/bin/bash
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          mkdir -p "$WORKSPACE/bin"
-          install -m 0755 "$asset" "$WORKSPACE/bin/kestractl"
-        '''
+        sh '<INSTALL_KESTRACTL>'   // pinned ${KESTRACTL_VERSION}, sha256 verified, binary in $WORKSPACE/bin
         lock('kestra-deploy-staging') {
           sh 'PATH="$WORKSPACE/bin:$PATH" kestractl flows deploy "$FLOWS_DIR" --namespace <STAGING_NAMESPACE> --override --fail-fast --output json'
         }
@@ -109,16 +93,7 @@ pipeline {
       steps {
         // exact commit deployed to staging, even if the branch moved during the approval wait
         checkout([$class: 'GitSCM', branches: [[name: env.DEPLOY_SHA]], userRemoteConfigs: scm.userRemoteConfigs])
-        sh '''#!/bin/bash
-          set -euo pipefail
-          asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-          base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-          curl -fsSL -o "$asset" "$base/$asset"
-          curl -fsSL -o checksums.txt "$base/checksums.txt"
-          grep " ${asset}\$" checksums.txt | sha256sum -c -
-          mkdir -p "$WORKSPACE/bin"
-          install -m 0755 "$asset" "$WORKSPACE/bin/kestractl"
-        '''
+        sh '<INSTALL_KESTRACTL>'   // pinned ${KESTRACTL_VERSION}, sha256 verified, binary in $WORKSPACE/bin
         lock('kestra-deploy-production') {
           sh 'PATH="$WORKSPACE/bin:$PATH" kestractl flows deploy "$FLOWS_DIR" --namespace <PROD_NAMESPACE> --override --fail-fast --output json'
         }

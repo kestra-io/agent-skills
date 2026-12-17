@@ -1,5 +1,10 @@
-# EE only. Elasticsearch repository plus Redis queue. The Kestra docs pair Elasticsearch with Kafka, not Redis: prefer elasticsearch-kafka.yml and confirm with Kestra before using this one. Postgres keeps core metadata. Needs a license, see ../ee.md. Check keys against the docs for your version.
-# Usage: cp elasticsearch-redis.env.example .env && chmod 600 .env && docker compose -f elasticsearch-redis.yml up -d
+# elasticsearch-redis
+
+EE only. Elasticsearch repository plus Redis queue. The Kestra docs pair Elasticsearch with Kafka, not Redis: prefer elasticsearch-kafka.yml and confirm with Kestra before using this one. Postgres keeps core metadata. Needs a license, see ../ee.md. Check keys against the docs for your version.
+
+Save the block as `docker-compose.yml` next to the `.env` file (variables in `../docker-compose.md`), then `docker compose config -q` and `docker compose up -d`.
+
+```yaml
 services:
   postgres:
     image: postgres:17
@@ -99,3 +104,4 @@ volumes:
   es-data:
   postgres-data:
   kestra-data:
+```

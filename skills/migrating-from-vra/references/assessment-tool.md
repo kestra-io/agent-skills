@@ -6,11 +6,7 @@ Security note: the tool is third-party to this repo. It reads the export on the 
 
 ## Invocation
 
-Always through `uvx`, so no `kestra-migrate` binary lands on PATH next to the Kestra 2.0 migrator:
-
-```bash
-uvx --from git+https://github.com/kestra-io/migration-assistant@v1.2.1 kestra-migrate vra run <export-folder> --out <out-dir> [flags]
-```
+Run it in an isolated tool environment of `uv` (its tool runner, not a global install), so no `kestra-migrate` binary lands on PATH next to the Kestra 2.0 migrator. Pin the source to commit `02afc8ccd77150d1802b7e503234d736a2b64f91` of `kestra-io/migration-assistant` (tag `v1.2.1`), not to the tag, which can be moved. The exact command is in that repository's README, followed by `kestra-migrate vra run <export-folder> --out <out-dir> [flags]`.
 
 Check the subcommand first with the same prefix and `kestra-migrate --help`: it must list `vra`. If it doesn't, stop and tell the user, do not fall back to another `kestra-migrate` on PATH.
 

@@ -1,9 +1,7 @@
 name: Auto Tag
 
-# On every push to main: compute the next semver from the conventional commits since
-# the last tag, tag that commit and release it. Nothing is committed to main (it is
-# protected by a ruleset), so the manifests carry no version: the tag is the version.
-# Bump rules live in scripts/next-version.sh. With no v* tag yet, v1.0.0 is the baseline.
+# On every push to main: tag the version the manifests carry (set on the PR by bump-version.yml,
+# since main is protected and nothing is committed here) and release it. No new version, no tag.
 on:
   push:
     branches: [main]
@@ -29,11 +27,13 @@ jobs:
           fetch-depth: 0
       - id: next
         run: |
-          if git describe --tags --abbrev=0 --match 'v*' >/dev/null 2>&1; then
-            scripts/next-version.sh
-          else
-            echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+          # the version comes from the manifest, set on the PR by bump-version.yml
+          v=$(jq -r '.version // empty' .claude-plugin/plugin.json)
+          if [ -z "$v" ] || git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "No release: version '${v:-none}' missing or already tagged."
+            exit 0
           fi
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
       - id: push
         if: steps.next.outputs.tag != ''
         env:

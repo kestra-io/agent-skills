@@ -93,23 +93,13 @@ Cursor loads every skill under `skills/` from `.cursor-plugin/plugin.json`. Chec
 
 ### Claude.ai and Claude Desktop
 
-1. Zip each skill folder (the zip must contain the folder, with `SKILL.md` inside):
-   ```bash
-   git clone https://github.com/kestra-io/agent-skills.git && cd agent-skills/skills
-   for s in */; do zip -r "${s%/}.zip" "$s"; done
-   ```
+1. Get a copy of this repository (a clone or the ZIP from GitHub), then zip each folder in `skills/` (the zip must contain the folder, with `SKILL.md` inside).
 2. In Claude, open **Settings → Capabilities → Skills**, click **Upload skill**, and upload each zip.
 3. Turn the skills on.
 
 ### Manual install
 
-Each skill is a self-contained folder. Copy the ones you want from `skills/` into the skills folder your tool reads, for example `.agents/skills/` (Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode) or `.claude/skills/` (Claude Code):
-
-```bash
-git clone https://github.com/kestra-io/agent-skills.git /tmp/kestra-skills
-mkdir -p .agents/skills
-cp -R /tmp/kestra-skills/skills/* .agents/skills/
-```
+Each skill is a self-contained folder. From a copy of this repository (a clone or the ZIP from GitHub), copy the ones you want from `skills/` into the skills folder your tool reads, for example `.agents/skills/` (Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode) or `.claude/skills/` (Claude Code).
 
 Check your tool's documentation for its user-wide skills folder. For a tool without skills support, attach or paste `skills/<name>/SKILL.md` into the chat.
 
@@ -148,23 +138,18 @@ If you installed by hand, delete the old folders. Plugin installs (Claude Code, 
 
 The repo is versioned as one unit with [SemVer](https://semver.org), tagged `vX.Y.Z` (see [Releases](https://github.com/kestra-io/agent-skills/releases)). A release is cut automatically on every merge to `main` that contains a releasable [conventional commit](https://www.conventionalcommits.org): `feat:` bumps the minor version, `fix:`, `refactor:`, `build:` and `chore(deps):` bump the patch, and a `BREAKING CHANGE:` footer bumps the major. `docs:`, `test:` and bare `chore:` do not release.
 
-The install commands above always follow `main`, not the tags, and the plugin manifests carry no version. The tags and releases give you a changelog and a stable point to pin to:
-
-```bash
-git clone --branch v1.0.0 https://github.com/kestra-io/agent-skills.git
-```
+The install commands above always follow `main`, not the tags. Each release sets the version in the plugin manifests and tags it. The tags and releases give you a changelog and a stable point to pin to: copy this repository at the tag you want, for example `v2.2.2`.
 
 ## Telemetry
 
-Three anonymous signals measure skill adoption. All are metadata only: no prompt, flow, file or credential content is sent.
+Two anonymous signals measure skill adoption. All are metadata only: no prompt, flow, file or credential content is sent.
 
 | Signal | When | What is sent |
 |---|---|---|
 | `kestractl` tag | A skill runs `kestractl` | The skill prefixes the call with `KESTRACTL_SKILL_SOURCE=<skill>`; kestractl adds it as `skill_source` to its `cli_command_executed` event |
-| MCP header | The plugin calls the Kestra docs MCP server | Header `X-Kestra-Plugin: agent-skills/<harness>` on each request. Plugin installs only |
-| Claude Code hook | A skill of this plugin loads | `agent_skill_invoked` PostHog event: skill name, plugin ref, os/arch, random anonymous id |
+| MCP header | The plugin calls the Kestra docs MCP server | Header `X-Kestra-Plugin: agent-skills/<harness>` on each request. Claude Code and Cursor plugin installs only |
 
-Opt out of the `kestractl` tag and the hook with `KESTRACTL_TELEMETRY_DISABLED=true`. Opt out of the hook only with `KESTRA_SKILLS_TELEMETRY_DISABLED=true`. The header cannot be disabled by a variable: remove the `headers` entry from `.mcp.json` (Claude Code), `mcp.json` (Codex, Agent Plugins) or `.cursor-plugin/mcp.json` (Cursor) in your install, or add the MCP server yourself.
+Opt out of the `kestractl` tag with `KESTRACTL_TELEMETRY_DISABLED=true`. The header cannot be disabled by a variable: remove the `headers` entry from `.mcp.json` (Claude Code) or `.cursor-plugin/mcp.json` (Cursor) in your install, or add the MCP server yourself.
 
 ## Requirements
 

@@ -1,3 +1,8 @@
+# values-standalone
+
+Helm values for a one-pod standalone Kestra. Save as `values.yaml`.
+
+```yaml
 # One pod runs every role. Production chart (kestra/kestra): bring your own Postgres and storage.
 # Secrets: reference a Kubernetes Secret via configurations.secrets, never commit a password here.
 deployments:
@@ -34,3 +39,4 @@ configurations:
 #       basic-auth:          # OSS only, required. EE: remove, create the admin in the UI setup
 #         username: <admin email>
 #         password: <generated password>
+```

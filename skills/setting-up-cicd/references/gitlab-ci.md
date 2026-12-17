@@ -4,7 +4,9 @@ No official GitLab component, so this uses raw `kestractl`. Replace every `<PLAC
 
 Each deploy job sets `resource_group` so runs are serialized. A manual production job approved out of order would still deploy its own commit: keep `resource_group` and, for strict ordering, check `$CI_COMMIT_SHA` is still the branch head before deploying.
 
-Find the pinned version in `operating-instances/scripts/ensure-kestractl.sh` (`DEFAULT_VERSION`). Do not use `latest`.
+Use the pinned version from the Prerequisites of the `operating-instances` skill. Do not use `latest`.
+
+Installing `kestractl` in CI: the templates below have an `<INSTALL_KESTRACTL>` step. Fill it with the install method of your runner: download the `kestractl_<KESTRACTL_VERSION>_linux_amd64` asset and `checksums.txt` from the `v<KESTRACTL_VERSION>` release of `kestra-io/kestractl`, check the asset's sha256 against `checksums.txt`, and put the binary on `PATH`. Never `latest`, never a piped installer. The kestractl README (Installation) has the current asset names. Check only the asset's own line: `grep " <asset>$" checksums.txt | sha256sum -c -`. On GitLab CI install into `/usr/local/bin` (the job image must allow it), which every later command of the job sees.
 
 `.gitlab-ci.yml`
 
@@ -16,13 +18,7 @@ variables:
   FLOWS_DIR: "<FLOWS_DIR>"                   # e.g. flows
 
 .install_kestractl: &install_kestractl
-  - apk add --no-cache curl
-  - asset="kestractl_${KESTRACTL_VERSION}_linux_amd64"
-  - base="https://github.com/kestra-io/kestractl/releases/download/v${KESTRACTL_VERSION}"
-  - curl -fsSL -o "$asset" "$base/$asset"
-  - curl -fsSL -o checksums.txt "$base/checksums.txt"
-  - grep " ${asset}\$" checksums.txt | sha256sum -c -
-  - install -m 0755 "$asset" /usr/local/bin/kestractl
+  - <INSTALL_KESTRACTL>   # pinned $KESTRACTL_VERSION, sha256 verified, on PATH
 
 validate:
   stage: validate

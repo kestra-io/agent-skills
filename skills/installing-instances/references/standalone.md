@@ -15,22 +15,43 @@ Kestra as a JVM process on a host or VM, no containers. Needs Java 25+ and a run
    ```bash
    VERSION=<version without v, from the docs or the latest release>
    cd /opt/kestra
-   sudo curl -fLO https://github.com/kestra-io/kestra/releases/download/v${VERSION}/kestra-${VERSION}
-   sudo curl -fLO https://github.com/kestra-io/kestra/releases/download/v${VERSION}/checksums_sha256.txt
+   # download kestra-${VERSION} and checksums_sha256.txt from the v${VERSION} release of kestra-io/kestra into /opt/kestra
    grep " kestra-${VERSION}$" checksums_sha256.txt | sha256sum -c -
    sudo mv kestra-${VERSION} kestra.jar && sudo chown kestra:kestra kestra.jar
    ```
    The JAR ships without plugins. Provision them with `kestractl plugins download` (see `backend-config.md`) and point Kestra at the folder with `KESTRA_PLUGINS_PATH` in `kestra.env`, or enable plugin auto-install as the docs describe for your version.
-4. Copy `standalone/application.yaml` to `/etc/kestra/application.yaml`. For other backends use `backend-config.md`.
+4. Save the block in `standalone/application.md` as `/etc/kestra/application.yaml`. For other backends use `backend-config.md`.
 5. Create `/etc/kestra/kestra.env` with `KESTRA_DB_PASSWORD`, `KESTRA_ADMIN_EMAIL`, `KESTRA_ADMIN_PASSWORD` (and `KESTRA_EE_*` for EE, see `ee.md`). Generate the passwords, do not reuse one. Make it owned by `kestra` and unreadable by others: `sudo chown kestra:kestra /etc/kestra/kestra.env && sudo chmod 600 /etc/kestra/kestra.env`.
 6. Foreground run first, to see errors before systemd hides them:
    ```bash
    sudo -u kestra bash -c 'set -a; . /etc/kestra/kestra.env; set +a; exec java -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml'
    ```
    The file is sourced by the `kestra` user, so secrets never appear in the process arguments. Wait for the server to listen on 8080, run only the probes from `health.md` section 1 (the kestractl smoke test needs the context from `bootstrap.md`, so run it after bootstrap), then stop it with Ctrl+C.
-7. Install the service:
+7. Install the service. Write `/etc/systemd/system/kestra.service` with this content (adjust `After=` to the backend you use, `-Xmx` to the host):
+   ```ini
+   [Unit]
+   Description=Kestra
+   After=network-online.target postgresql.service
+   Wants=network-online.target
+
+   [Service]
+   User=kestra
+   Group=kestra
+   WorkingDirectory=/opt/kestra
+   # Secrets live in this file (chmod 600, owned by root or kestra), never in the unit.
+   EnvironmentFile=/etc/kestra/kestra.env
+   Environment="JAVA_OPTS=-Xms1g -Xmx2g"
+   ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/kestra/kestra.jar server standalone --config /etc/kestra/application.yaml
+   Restart=on-failure
+   RestartSec=10
+   SuccessExitStatus=143
+   LimitNOFILE=65536
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   Then:
    ```bash
-   sudo cp standalone/kestra.service /etc/systemd/system/kestra.service
    sudo systemctl daemon-reload
    sudo systemctl enable --now kestra
    journalctl -u kestra -f

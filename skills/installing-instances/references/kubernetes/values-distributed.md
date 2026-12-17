@@ -1,3 +1,8 @@
+# values-distributed
+
+Helm values for a distributed Kestra, one deployment per role. Save as `values.yaml`.
+
+```yaml
 # Roles run as separate deployments, scaled independently.
 # Same backend and secret wiring as values-standalone.yaml.
 deployments:
@@ -40,3 +45,4 @@ configurations:
   secrets:
     - name: kestra-db
       key: datasource.yml
+```

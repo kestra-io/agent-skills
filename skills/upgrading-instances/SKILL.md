@@ -27,7 +27,7 @@ The authoritative source for 2.0 is the migration guide at `https://kestra.io/do
 
 Ask once for what is missing: current Kestra version and edition (OSS or EE), target version (default: latest stable, taken from the docs, never guessed; if the user names an older release than the docs list, use theirs), installed plugins and versions, and scope (server, plugins, flows, or all; default all).
 
-Read version and edition from the instance when the user gives access: `GET <host>/api/v1/configs` (`version`, `edition`), and `GET <host>/api/v1/plugins` (one entry per plugin with `group` and `version`; a `null` version means bundled, it follows the server). Use the user's `kestractl` context through `operating-instances`, or a `chmod 600` netrc file (`curl --netrc-file`). Never put a token in a command. Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`. One instance per run.
+Read version and edition from the instance when the user gives access: `GET <host>/api/v1/configs` (`version`, `edition`), and `GET <host>/api/v1/plugins` (one entry per plugin with `group` and `version`; a `null` version means bundled, it follows the server). Use the user's `kestractl` context through `operating-instances`, or a `chmod 600` netrc file. Never put a token in a command. Prefix every `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`. One instance per run.
 
 Without access, take a plugin list the user pastes, or scan the `type:` values in a flows directory. With none of these, plan the server only and say so.
 
@@ -97,7 +97,7 @@ Upgrades that do not cross 2.0 skip flow migration and use the mechanical bump i
 Commands, output parsing and kestractl fallbacks: [references/cli-reference.md](references/cli-reference.md). Order matters here: export, triage, ledger, auto-migrate, guided rewrites, validate, deploy.
 
 1. Export the 1.3 flows into a dedicated empty directory (from Git if it is the source of truth, else from the instance via `operating-instances`). Run every scan, migrate and deploy command on that directory, never on the project root, which may hold unrelated YAML.
-2. Triage with `kestra-migrate --check <dir>`, then run the skill's `scripts/blind-spots.sh` by its absolute path in the installed skill folder, with an absolute flows directory (it exits 2 when it cannot scan, never treat that as clean): older CLI builds miss `json(` and `pluginDefaults:`, both hard breaks (cli-reference, Blind spots).
+2. Triage with `kestra-migrate --check <dir>`, then run the blind-spot greps on the flows directory (a grep exit of 2 means it could not scan, never treat that as clean): older CLI builds miss `json(` and `pluginDefaults:`, both hard breaks (cli-reference, Blind spots).
 3. Keep `migration-ledger.md` beside the flows, one row per flow with a state of `clean`, `auto-migrated`, `rewritten-confirmed`, `deferred(reason)`, `validated`, `deployed` or `held(reason)`, plus notes on pattern classes, decisions and accepted risks.
 4. Auto-migrate with `kestra-migrate -o v2-flows/ <dir>` and record the stderr warnings (ANSI-stripped) in the ledger.
 5. Rewrite what the CLI cannot:

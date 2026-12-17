@@ -1,5 +1,10 @@
-# Fewest moving parts. Postgres is repository and queue. OSS and EE.
-# Usage: cp jdbc-postgres.env.example .env && chmod 600 .env && docker compose -f jdbc-postgres.yml up -d
+# jdbc-postgres
+
+Fewest moving parts. Postgres is repository and queue. OSS and EE.
+
+Save the block as `docker-compose.yml` next to the `.env` file (variables in `../docker-compose.md`), then `docker compose config -q` and `docker compose up -d`.
+
+```yaml
 services:
   postgres:
     image: postgres:17
@@ -59,3 +64,4 @@ services:
 volumes:
   postgres-data:
   kestra-data:
+```

@@ -30,35 +30,40 @@ kestra-migrate --stay-v1-compatible -o out/ ./flows/   # only rules whose output
 
 ### Blind spots — grep these yourself
 
-Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so run `<skill-dir>/scripts/blind-spots.sh <flows-dir>` as a cross-check, by absolute path with an absolute flows directory. It lists both with file and line, exits 1 on a hit and 2 when it cannot scan (a bad path is not a clean result). It counts only Pebble inside `{{ … }}` and `{% … %}`, not `response.json()` or `json.dumps()` in Script tasks. Multi-line expressions are listed by file only. Its tests live in the repo at `tests/upgrading-instances/run.sh`, not in the installed skill.
+Older `kestra-migrate` builds do not detect two hard breaks: the `json()` Pebble function (now `fromJson()`) and the `pluginDefaults:` block (fails to parse on 2.0). Release 2.6.14 rewrites `json()` and warns on `pluginDefaults`, but the pinned release you install may differ, so grep for them as a cross-check, on an absolute flows directory. Only Pebble inside `{{ … }}` and `{% … %}` counts, not `response.json()` or `json.dumps()` in Script tasks.
+
+```bash
+d=<flows-dir>
+grep -rnE --include='*.yml' --include='*.yaml' '(\{\{|\{%)([^}]*[^A-Za-z0-9_.])?json\(' "$d"
+grep -rnE --include='*.yml' --include='*.yaml' '^[[:space:]]*"?pluginDefaults"?[[:space:]]*:' "$d"
+# expressions where json( sits on a later line than the {{ or {% (perl ships on Linux and macOS, BSD grep has no -P)
+find "$d" -type f \( -name '*.yml' -o -name '*.yaml' \) -exec perl -0777 -ne 'print "$ARGV\n" if /(\{\{|\{%)(?:(?!\}\}|%\}).)*?(?<![A-Za-z0-9_.])json\(/s; close ARGV' {} +
+```
+
+A grep exit of 1 means no match, 2 means it could not scan (bad path): never read 2 as clean. The `find` line prints the files that hit and exits 0 either way, so run it only on a directory that passed that check. Confirm the directory holds at least one `.yml` or `.yaml` file first.
 
 Also worth sweeping (silent behavior changes no tool flags): `fs.local.Delete` on directories without `recursive:`, `read(` on ION outputs followed by string operations, Flow triggers relying on `PAUSED` in default states.
 
 ## kestractl (export / validate / deploy)
 
-Prefer the **operating-instances** skill when installed. Standalone fallback (prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
+Prefer the **operating-instances** skill when installed. Standalone fallback (connection through the `KESTRACTL_*` env vars set by the user, see `operating-instances`; prefix each `kestractl` call with `KESTRACTL_SKILL_SOURCE=upgrading-instances`: a plain label for kestractl's anonymous usage event, no content, opt out with `KESTRACTL_TELEMETRY_DISABLED=true`):
 
 ```bash
 kestractl flows export --namespace <ns> --output-file flows.zip              # ZIP of YAML files, unzip into a dedicated empty directory, not the project root
 kestractl version                                                            # (`--version` is not a flag)
-kestractl config add <name> <host> <tenant> --token "$KESTRACTL_TOKEN"      # or --username "$KESTRA_USER" --password "$KESTRA_PASSWORD" (basic auth, OSS). $VAR only, never a literal
 kestractl flows list [namespace]                                            # inventory / export source (namespace is positional)
 kestractl flows validate v2-flows/ --output json                            # server-side, needs a 2.0 endpoint
 kestractl flows deploy v2-flows/ --override                                 # --fail-fast to stop on first error. Overwrites: confirm with the user first
 ```
 
-**Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. Two safe ways:
+**Targeting an instance:** there is no `--context` flag: every command runs against whatever `config use` last selected. With two instances live (the side-by-side scenario), v1 and v2 almost always need different credentials, so never share one exported token. Select the target **per command** and leave `config use` untouched mid-run. A validate or deploy aimed at the wrong instance is the single biggest hazard in a two-context migration. The safe way is one config file per instance, created by the user (`chmod 600`), selected per command with `--config`. Credentials stay in the file, never on the command line, and a token for one instance cannot reach another. `kestractl config add` ignores `--config` and would write `~/.kestractl/config.yaml`, so the file is written by hand.
 
 ```bash
-# API token: set it for that command only
-KESTRACTL_TOKEN="$V2_TOKEN" kestractl --host https://v2.example --tenant main flows validate v2-flows/ --output json
-
-# Basic auth: env vars for that command only, no secret on the command line
-KESTRACTL_HOST=https://v2.example KESTRACTL_TENANT=main KESTRACTL_USERNAME="$V2_USER" KESTRACTL_PASSWORD="$V2_PASSWORD" kestractl flows validate v2-flows/ --output json
-
-# Or one config file per instance: create it by hand (chmod 600), `kestractl config add` ignores --config and would write ~/.kestractl/config.yaml
+kestractl --config ~/.kestractl/v1.yaml flows export --namespace <ns> --output-file flows.zip
 kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 ```
+
+Do not rely on an exported `KESTRACTL_TOKEN` or `KESTRACTL_USERNAME`/`KESTRACTL_PASSWORD` in the agent's shell when two instances are live: every command inherits it, including the ones aimed at the other host. Unset them first.
 
 `validate --output json` returns per-flow `{file_path, flow_id, success, constraints[]}`; exit 1 when any flow fails but stdout stays parseable (empty stdout = auth/host error).
 
@@ -76,7 +81,7 @@ kestractl --config ~/.kestractl/v2.yaml flows validate v2-flows/ --output json
 kestractl executions run <namespace> <flow> [--wait]    # --output json prepends prose; use the raw API when you need parseable JSON
 ```
 
-Raw-API fallbacks (basic auth through a `chmod 600` netrc file; for an API token use `-H "Authorization: Bearer $KESTRACTL_TOKEN"` instead of `--netrc-file`; never a literal credential; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
+Raw-API fallbacks (basic auth through a `chmod 600` netrc file; for an API token use an `Authorization: Bearer` header from a `chmod 600` curl config file instead of `--netrc-file`; never a literal credential; also the cure for client-model skew — `executions list` can fail against other server versions, e.g. `no value given for required property deleted` vs 2.0-SNAPSHOT):
 
 ```bash
 curl --netrc-file ~/.kestra.netrc -X POST "<host>/api/v1/<tenant>/executions/<namespace>/<flow>" -H 'Content-Type: multipart/form-data' [-F <input>=<value>]

@@ -1,3 +1,8 @@
+# application
+
+Standalone Kestra configuration. Save as `/etc/kestra/application.yaml`.
+
+```yaml
 # Minimal standalone config: Postgres repository and queue, local file storage.
 # ${...} values come from the environment (EnvironmentFile in the systemd unit).
 datasources:
@@ -21,3 +26,4 @@ kestra:
     local:
       basePath: /var/lib/kestra/storage
   url: http://localhost:8080/
+```

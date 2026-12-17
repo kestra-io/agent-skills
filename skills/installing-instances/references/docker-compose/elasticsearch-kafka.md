@@ -1,5 +1,10 @@
-# EE only (Redis queue is Enterprise, OSS fails at startup with a missing queue bean). Postgres repository plus Redis queue. Needs a license, see ../ee.md. Not run against a license: check keys against the docs.
-# Usage: cp jdbc-postgres-redis.env.example .env && chmod 600 .env && docker compose -f jdbc-postgres-redis.yml up -d
+# elasticsearch-kafka
+
+EE only. Elasticsearch repository plus Kafka queue, for high throughput. Needs a license, see ../ee.md. Check keys against the docs for your version.
+
+Save the block as `docker-compose.yml` next to the `.env` file (variables in `../docker-compose.md`), then `docker compose config -q` and `docker compose up -d`.
+
+```yaml
 services:
   postgres:
     image: postgres:17
@@ -15,16 +20,38 @@ services:
       timeout: 5s
       retries: 20
 
-  redis:
-    image: redis:7
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}"]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping || exit 1"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
 
   kestra:
     image: registry.kestra.io/docker/kestra-ee:${KESTRA_VERSION:?set in .env}
@@ -32,7 +59,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
+      elasticsearch:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     ports:
       - "${KESTRA_BIND:-127.0.0.1}:${KESTRA_HTTP_PORT:-8080}:8080"
@@ -62,11 +91,16 @@ services:
               username: ${KESTRA_ADMIN_EMAIL:?set in .env}
               password: ${KESTRA_ADMIN_PASSWORD:?set in .env}
           repository:
-            type: postgres
+            type: elasticsearch
+          elasticsearch:
+            client:
+              http-hosts: http://elasticsearch:9200
           queue:
-            type: redis
-            redis:
-              uri: redis://:${REDIS_PASSWORD}@redis:6379
+            type: kafka
+          kafka:
+            client:
+              properties:
+                bootstrap.servers: kafka:9092
           storage:
             type: local
             local:
@@ -77,5 +111,8 @@ services:
           url: http://localhost:8080/
 
 volumes:
+  es-data:
+  kafka-data:
   postgres-data:
   kestra-data:
+```

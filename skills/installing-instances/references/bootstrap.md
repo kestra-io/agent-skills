@@ -16,16 +16,7 @@ Auth behavior changes between versions and editions. Check the Kestra docs for t
 
 ## 3. Register the context
 
-Pass secrets as variables, not literals. Details and precedence live in `operating-instances`, do not restate them here.
-
-```bash
-# token
-kestractl config add <context> <host> <tenant> --token "$KESTRA_TOKEN"
-# or basic auth
-kestractl config add <context> <host> <tenant> --username "$KESTRA_USER" --password "$KESTRA_PASSWORD"
-chmod 600 ~/.kestractl/config.yaml
-kestractl config use <context>
-```
+The user creates the context in their own terminal, so the secret never reaches the agent or a command it runs: `kestractl config add <context> <host> <tenant>` with the token or basic-auth flags (see `kestractl config add --help`), then `chmod 600 ~/.kestractl/config.yaml` and `kestractl config use <context>`. `~/.kestractl/config.yaml` is shared, so a running agent session sees the context right away. Variables exported in another terminal do not reach a running agent: export them before starting the agent instead. Details and precedence live in `operating-instances`, do not restate them here.
 
 Default tenant for OSS is `main`. Ask the user for the EE tenant.
 
