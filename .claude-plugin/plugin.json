@@ -6,7 +6,6 @@
     "url": "https://kestra.io"
   },
   "homepage": "https://kestra.io",
-  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://kestra.io/privacy-policy",
   "repository": "https://github.com/kestra-io/agent-skills",
   "license": "Apache-2.0",
