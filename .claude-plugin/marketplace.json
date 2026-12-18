@@ -12,7 +12,7 @@
       "name": "kestra",
       "description": "Kestra skills: authoring-flows, hardening-flows, operating-instances, setting-up-cicd, installing-instances, upgrading-instances, migrating-from-airflow, migrating-from-camunda, migrating-from-vra.",
       "source": "./",
-      "version": "2.2.2"
+      "version": "2.2.3"
     }
   ]
 }
